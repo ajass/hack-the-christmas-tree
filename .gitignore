@@ -1,0 +1,17 @@
+# Arduino build output
+build/
+*.bin
+*.elf
+*.map
+
+# Arduino IDE preferences (local only)
+*.hex
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+*.swp
+*.swo
+*~
