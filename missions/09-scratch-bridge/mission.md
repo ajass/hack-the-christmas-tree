@@ -1,14 +1,19 @@
-# Mission 4: Scratch Bridge
+# Mission 9: Scratch Bridge (Extra Credit)
 
 ## Mission and Objective
 
 Use the Scratch IDE you already know from school to control a real LED.
-In 30 minutes, you will press a key in Scratch and a light will turn on
-on a circuit board across the room.
+Press a key in Scratch and a light turns on on a circuit board across
+the room.
 
-This is the mission where the magic happens. Everything you already know
-about Scratch — sprites, costumes, events, sounds — now controls things
-in the real world.
+This is an extra-credit mission. It is optional and can be done anytime
+after Mission 3 (Build a Website). You do not need to complete this
+mission to continue to the radio missions.
+
+Note: This mission requires installing TurboWarp Desktop on a home
+computer. It will not work on a school laptop if the school does not
+allow installing custom software. That is fine — this is extra credit
+for kids who want to try it at home.
 
 ## What We're Building
 
@@ -32,7 +37,7 @@ in the real world.
 Same as Missions 1 and 3 — just an LED on GPIO2:
 
 ```
-  MISSION 4 WIRING — Scratch Bridge
+  MISSION 9 WIRING — Scratch Bridge (same as Mission 3)
 
   Circuit:                     220Ω
   ESP32 G2 ●───────[ /\/\/ ]──────● LED (+) long leg

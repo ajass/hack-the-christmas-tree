@@ -47,7 +47,7 @@ hack-the-christmas-tree/
 │   ├── 03-build-a-website/
 │   │   ├── mission.md
 │   │   └── web-led.ino
-│   ├── 04-scratch-bridge/
+│   ├── 09-scratch-bridge/         (Extra Credit — optional, after Mission 3)
 │   │   ├── mission.md
 │   │   ├── extension.js
 │   │   └── web-led-cors.ino

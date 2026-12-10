@@ -9,23 +9,26 @@
                  |
          +---------------+
          |    ESP32      |
-         |  Web Server   |◄──── TurboWarp Desktop (Scratch)
-         |  (Arduino C++)|        |
-         +---------------+        |
-            |         |           |
- GPIO pins  |         |  SPI bus  |
-            v         v           |
-       +-------+  +----------+    |
-       | LED / |  |  CC1101   |   |
-       |Button |  |  RF Radio |   |
-       +-------+  +----------+    |
-                     |             |
-               433.92 MHz RF       |
-                     |             |
-           +-----------------+     |
-           | Christmas Tree  |     |
-           |   Receiver      |     |
-           +-----------------+     |
+         |  Web Server   |
+         |  (Arduino C++)|
+         +---------------+
+            |         |
+ GPIO pins  |         |  SPI bus
+            v         v
+       +-------+  +----------+
+       | LED / |  |  CC1101   |
+       |Button |  |  RF Radio |
+       +-------+  +----------+
+                     |
+               433.92 MHz RF
+                     |
+           +-----------------+
+           | Christmas Tree  |
+           |   Receiver      |
+           +-----------------+
+
+  Optional: TurboWarp Desktop (Scratch) can also send
+  HTTP requests to the ESP32 web server (Mission 9, extra credit).
 ```
 
 ## ESP32 Web Server
@@ -114,17 +117,17 @@ missions/
 │   └── button-led.ino         Add: digitalRead, if/else
 ├── 03-build-a-website/
 │   └── web-led.ino            Add: WiFi, WebServer, HTML string
-├── 04-scratch-bridge/
-│   ├── web-led-cors.ino       Add: CORS headers for Scratch access
-│   └── extension.js           Scratch/TurboWarp extension (fetch blocks)
-├── 05-meet-the-radio/
+├── 04-meet-the-radio/
 │   └── rf-detect.ino          Add: SPI, SmartRC library, CC1101 init
-├── 06-spy-signal/
+├── 05-spy-signal/
 │   └── rf-capture.ino         Add: ReceiveData, serial output
-├── 08-become-remote/
+├── 07-become-remote/
 │   └── rf-transmit.ino        Add: SetTx, SendData
-└── 09-take-control/
-    └── tree-controller.ino    Combine: WebServer + RF transmit
+├── 08-take-control/
+│   └── tree-controller.ino    Combine: WebServer + RF transmit
+└── 09-scratch-bridge/         (Extra Credit — optional)
+    ├── web-led-cors.ino       Mission 3 code + CORS headers
+    └── extension.js           Scratch/TurboWarp extension (fetch blocks)
 ```
 
 ## Modularity
@@ -132,15 +135,16 @@ missions/
 The web server and RF functionality are developed independently:
 
 1. LED control via web (Mission 3) proves the web pipeline works
-2. Scratch control (Mission 4) reuses the same web endpoints from
-   a different client — no new ESP32 code beyond CORS headers
-3. RF detection (Mission 5) proves the radio pipeline works
-4. They merge in Mission 9
+2. RF detection (Mission 4) proves the radio pipeline works
+3. They merge in Mission 8
 
-This means if the radio part is difficult, the web/Scratch part still
-works and is independently satisfying. If the web part is difficult,
-the radio part still works via Serial Monitor commands. Neither blocks
-the other.
+The Scratch Bridge (Mission 9, extra credit) reuses the same web
+endpoints from Mission 3 with CORS headers added. It is optional and
+does not affect the core path.
+
+This means if the radio part is difficult, the web part still works and
+is independently satisfying. If the web part is difficult, the radio part
+still works via Serial Monitor commands. Neither blocks the other.
 
 ## RF Safety
 
