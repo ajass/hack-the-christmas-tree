@@ -40,39 +40,27 @@ Same as Missions 1 and 3 — just an LED on GPIO2:
 
 ```mermaid
 flowchart LR
-    subgraph MCU ["ESP32 DevKit (HiLetgo ESP-WROOM-32)"]
+    subgraph MCU ["ESP32"]
         direction TB
         ESP_G2["G2 (GPIO2)"]
         ESP_GND["GND"]
     end
 
-    subgraph BB ["Solderless Breadboard"]
+    subgraph BB ["Breadboard"]
         direction TB
-        subgraph Rails ["Power Rails"]
-            BB_GND["(−) Blue Ground Rail"]
-        end
-        subgraph Rows ["Terminal Strips"]
-            BB_R10A["Row 10A"]
-            R1(["220Ω Resistor<br/>(Row 10B → Row 14B)"])
-            BB_R14A["Row 14A"]
-            LED1{{"LED<br/>Anode (+) Row 14C<br/>cathode (−) Row 15C"}}
-            BB_R15A["Row 15A"]
-        end
+        R1(["220Ω Resistor<br/>leg 1: col 10 row B<br/>leg 2: col 14 row B"])
+        LED1{{"LED<br/>+ anode: col 14 row C<br/>− cathode: col 15 row C"}}
+        BB_GND["GND Rail (−)"]
     end
 
-    %% Jumper Wires & Connections
-    ESP_G2 -- "Green | GPIO2" --> BB_R10A
-    BB_R10A --- R1
-    R1 --- BB_R14A
-    BB_R14A --- LED1
-    LED1 --- BB_R15A
-    BB_R15A -- "Black | GND" --- BB_GND
-    BB_GND -- "Black | Common GND" --- ESP_GND
+    ESP_G2 -->|"green wire<br/>→ col 10 row A"| R1
+    R1 --- LED1
+    LED1 -->|"black wire<br/>col 15 → GND rail"| BB_GND
+    BB_GND ---|"black wire"| ESP_GND
 
-    %% Wire Color Styling (0-indexed by link order)
     linkStyle 0 stroke:#388e3c,stroke-width:2px
-    linkStyle 5 stroke:#212121,stroke-width:2px
-    linkStyle 6 stroke:#212121,stroke-width:2px
+    linkStyle 2 stroke:#212121,stroke-width:2px
+    linkStyle 3 stroke:#212121,stroke-width:2px
 ```
 
 | Component | Leg / Pin | Column | Row |

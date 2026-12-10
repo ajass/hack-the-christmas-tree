@@ -24,74 +24,40 @@ on and off with each press — like a light switch.
 
 ![Mission 2 Wiring Diagram](../assets/wiring-mission-02.svg)
 
+Your LED circuit from Mission 1 stays put. Just add the button:
+
 ```mermaid
 flowchart LR
-    subgraph MCU ["ESP32 DevKit (HiLetgo ESP-WROOM-32)"]
+    subgraph MCU ["ESP32"]
         direction TB
-        ESP_G2["G2 (GPIO2)"]
         ESP_G4["G4 (GPIO4)"]
         ESP_GND["GND"]
     end
 
-    subgraph BB ["Solderless Breadboard"]
+    subgraph BB ["Breadboard"]
         direction TB
-        subgraph Rails ["Power Rails"]
-            BB_GND["(−) Blue Ground Rail"]
-        end
-        subgraph Rows ["Terminal Strips"]
-            BB_R10A["Row 10A"]
-            R1(["220Ω Resistor<br/>(Row 10B → Row 14B)"])
-            BB_R14A["Row 14A"]
-            LED1{{"LED<br/>Anode (+) Row 14C<br/>cathode (−) Row 15C"}}
-            BB_R15A["Row 15A"]
-            BB_R20A["Row 20A"]
-            BTN1{{"Tactile Button<br/>Top: Row 20C / 22C<br/>Bottom: Row 20F / 22F<br/>(straddles center gap)"}}
-            BB_R20F["Row 20F"]
-        end
+        BTN1{{"Tactile Button<br/>top pins: col 20/22 row C<br/>bottom pins: col 20/22 row F<br/>(straddles center gap)"}}
+        BB_GND["GND Rail (−)"]
     end
 
-    %% LED Circuit
-    ESP_G2 -- "Green | GPIO2" --> BB_R10A
-    BB_R10A --- R1
-    R1 --- BB_R14A
-    BB_R14A --- LED1
-    LED1 --- BB_R15A
-    BB_R15A -- "Black | GND" --- BB_GND
+    ESP_G4 -->|"green wire<br/>→ col 20 row A"| BTN1
+    BTN1 -->|"black wire<br/>col 20 row H → GND rail"| BB_GND
+    BB_GND ---|"black wire"| ESP_GND
 
-    %% Button Circuit
-    ESP_G4 -- "Green | GPIO4" --> BB_R20A
-    BB_R20A --- BTN1
-    BTN1 --- BB_R20F
-    BB_R20F -- "Black | GND" --- BB_GND
-
-    %% Common Ground
-    BB_GND -- "Black | Common GND" --- ESP_GND
-
-    %% Wire Color Styling (0-indexed by link order)
     linkStyle 0 stroke:#388e3c,stroke-width:2px
-    linkStyle 5 stroke:#212121,stroke-width:2px
-    linkStyle 6 stroke:#388e3c,stroke-width:2px
-    linkStyle 9 stroke:#212121,stroke-width:2px
-    linkStyle 10 stroke:#212121,stroke-width:2px
+    linkStyle 1 stroke:#212121,stroke-width:2px
+    linkStyle 2 stroke:#212121,stroke-width:2px
 ```
 
-Breadboard placement:
+Breadboard placement (button only — LED circuit stays from Mission 1):
 
-| Component | Leg / Pin | Column | Row | Notes |
-|-----------|-----------|--------|-----|-------|
-| **LED circuit** | | | | |
-| Jumper wire from ESP32 G2 | — | col 10 | row A | |
-| 220Ω resistor | leg 1 | col 10 | row B | same column as G2 wire |
-| 220Ω resistor | leg 2 | col 14 | row B | |
-| LED | anode (+) | col 14 | row C | same column as R leg 2 |
-| LED | cathode (−) | col 15 | row C | |
-| Jumper wire from ESP32 GND | — | col 15 | row A | same column as LED cathode |
-| **Button circuit** | | | | |
+| Component | Pin | Column | Row | Notes |
+|-----------|-----|--------|-----|-------|
 | Jumper wire from ESP32 G4 | — | col 20 | row A | top half |
-| Button | top-left pin | col 20 | row C | top half |
-| Button | top-right pin | col 22 | row C | top half (internally connected to top-left) |
-| Button | bottom-left pin | col 20 | row F | bottom half |
-| Button | bottom-right pin | col 22 | row F | bottom half (internally connected to bottom-left) |
+| Button | top-left | col 20 | row C | top half |
+| Button | top-right | col 22 | row C | internally paired with top-left |
+| Button | bottom-left | col 20 | row F | bottom half |
+| Button | bottom-right | col 22 | row F | internally paired with bottom-left |
 | Jumper wire from ESP32 GND | — | col 20 | row H | bottom half |
 
 The button straddles the center gap. Top pins (row c) and bottom pins
