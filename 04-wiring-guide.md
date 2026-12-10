@@ -47,38 +47,31 @@ it for quick testing.
 
 ## Wiring 1: LED (Missions 1-3)
 
+```mermaid
+flowchart LR
+    G2["ESP32<br/>G2 (GPIO2)"]
+    R["220Ω Resistor<br/>leg1 in col 4<br/>leg2 in col 5"]
+    LED["LED<br/>+ long leg in col 5<br/>− short leg in col 6"]
+    GND["ESP32<br/>GND"]
+
+    G2 -->|"jumper wire → col 4"| R
+    R -->|"col 4–5 internally"| LED
+    LED -->|"col 5–6 internally"| GND
+
+    style G2 fill:#a5d6a7
+    style GND fill:#ef9a9a
+    style R fill:#fff59d
+    style LED fill:#ffeb3b,stroke:#f9a825,stroke-width:2px
 ```
-  Circuit:
 
-  ESP32              220Ω resistor              LED
-  G2  ●────────────[leg1 /\/\/\ leg2]──────────(+) long leg
-                                                      │
-  GND ●──────────────────────────────────────(-) short leg
-
-
-  Breadboard placement:
-
-       column →     4         5          6
-
-   row a    G2 wire     ·       GND wire         ← jumper wires from ESP32
-   row b       ·        ·          ·
-   row c   R leg 1   R leg 2       ·             ← 220Ω resistor (2 legs, 2 columns)
-   row d      ·      LED (+)    LED (-)          ← LED (long leg + short leg)
-   row e       ·        ·          ·
-              ═══════════════════════════════════════ center gap
-   row f       ·        ·          ·
-
-   (+) rail: empty     (-) rail: empty
-
-
-  Internal connections:
-
-   col 4:  G2 wire [row a]  ←──connected──→  R leg 1 [row c]
-   col 5:  R leg 2 [row c]  ←──connected──→  LED (+) [row d]
-   col 6:  LED (-) [row d]  ←──connected──→  GND wire [row a]
-
-   Flow: G2 → col 4 → resistor → col 5 → LED(+) → LED(-) → col 6 → GND
-```
+| Component | Leg / Pin | Column | Row |
+|-----------|-----------|--------|-----|
+| Jumper wire from ESP32 G2 | — | col 4 | row a |
+| 220Ω resistor | leg 1 | col 4 | row c |
+| 220Ω resistor | leg 2 | col 5 | row c |
+| LED | + long leg | col 5 | row d |
+| LED | − short leg | col 6 | row d |
+| Jumper wire from ESP32 GND | — | col 6 | row a |
 
 The resistor goes between the GPIO pin and the LED's longer leg (anode).
 The shorter leg (cathode) goes to GND.
@@ -89,51 +82,106 @@ try it, but wire the external LED for reliable results.
 
 ## Wiring 2: Button (Mission 2+)
 
+```mermaid
+flowchart LR
+    subgraph LED_Circuit ["LED Circuit (same as Wiring 1)"]
+        G2["G2"] -->|"wire → col 4"| R["220Ω<br/>col 4→5"]
+        R -->|"col 4–5"| LED["LED<br/>+ col 5, − col 6"]
+        LED -->|"col 5–6"| GND1["GND"]
+    end
+
+    subgraph Button_Circuit ["Button Circuit (straddles center gap)"]
+        G4["G4"] -->|"wire → col 8 top"| BTN["Button<br/>top pins: col 8–9 row c<br/>bottom pins: col 8–9 row f"]
+        BTN -->|"press connects<br/>col 8 top → bottom"| GND2["GND"]
+    end
+
+    style G2 fill:#a5d6a7
+    style GND1 fill:#ef9a9a
+    style G4 fill:#a5d6a7
+    style GND2 fill:#ef9a9a
+    style R fill:#fff59d
+    style LED fill:#ffeb3b,stroke:#f9a825,stroke-width:2px
+    style BTN fill:#ce93d8
 ```
-  Circuit:
 
-  ESP32                    button (press to connect)
-  G4  ●────────────────[top side  ⊞  bottom side]──────────● GND
-                       (top half of breadboard | bottom half)
+| Component | Leg / Pin | Column | Row | Notes |
+|-----------|-----------|--------|-----|-------|
+| **LED circuit** | | | | |
+| Jumper wire from ESP32 G2 | — | col 4 | row a | |
+| 220Ω resistor | leg 1 | col 4 | row c | same column as G2 wire |
+| 220Ω resistor | leg 2 | col 5 | row c | |
+| LED | + long leg | col 5 | row d | same column as R leg 2 |
+| LED | − short leg | col 6 | row d | |
+| Jumper wire from ESP32 GND | — | col 6 | row a | same column as LED − |
+| **Button circuit** | | | | |
+| Jumper wire from ESP32 G4 | — | col 8 | row a | top half |
+| Button | top-left pin | col 8 | row c | top half |
+| Button | top-right pin | col 9 | row c | top half (internally connected to top-left) |
+| Button | bottom-left pin | col 8 | row f | bottom half |
+| Button | bottom-right pin | col 9 | row f | bottom half (internally connected to bottom-left) |
+| Jumper wire from ESP32 GND | — | col 8 | row h | bottom half |
 
-
-  Breadboard placement (button straddles center gap):
-
-       column →     8         9
-
-   row a    G4 wire     ·              ← jumper wire from ESP32
-   row b       ·        ·
-   row c   BTN tL    BTN tR          ← button top pins (internally connected)
-          ═════════════════════════════════ center gap
-   row f   BTN bL    BTN bR          ← button bottom pins (internally connected)
-   row g       ·        ·
-   row h   GND wire    ·              ← jumper wire from ESP32
-
-
-  Internal connections:
-
-   col 8:  G4 wire [row a]  ←──connected──→  BTN top-L [row c]
-           BTN bottom-L [row f]  ←──connected──→  GND wire [row h]
-
-   Button straddles center gap. Top pins and bottom pins are in the same
-   columns but separated by the gap. Pressing the button connects them.
-
-   With INPUT_PULLUP: not pressed = HIGH, pressed = LOW.
-```
+The button straddles the center gap. Top pins (row c) and bottom pins
+(row f) are in the same columns but separated by the gap. Pressing the
+button bridges them. With `INPUT_PULLUP`: not pressed = HIGH, pressed = LOW.
 
 ## Wiring 3: CC1101 RF Module (Missions 4+)
 
+```mermaid
+flowchart LR
+    subgraph ESP32 ["ESP32"]
+        3V3["3V3"]
+        GND["GND"]
+        G18["G18<br/>(GPIO18)"]
+        G19["G19<br/>(GPIO19)"]
+        G23["G23<br/>(GPIO23)"]
+        G5["G5<br/>(GPIO5)"]
+        G2["G2<br/>(GPIO2)"]
+    end
+
+    subgraph CC1101 ["CC1101 RF Module"]
+        VCC["VCC"]
+        CGND["GND"]
+        SCK["SCK"]
+        MISO["MISO"]
+        MOSI["MOSI"]
+        CSN["CSN/SS"]
+        GDO0["GDO0"]
+    end
+
+    3V3 -->|"3.3V only!"| VCC
+    GND --> CGND
+    G18 -->|"SPI clock"| SCK
+    G19 -->|"SPI MISO"| MISO
+    G23 -->|"SPI MOSI"| MOSI
+    G5 -->|"chip select"| CSN
+    G2 -->|"interrupt/data"| GDO0
+
+    style 3V3 fill:#ef9a9a
+    style VCC fill:#ef9a9a
+    style GND fill:#90caf9
+    style CGND fill:#90caf9
+    style G18 fill:#a5d6a7
+    style G19 fill:#a5d6a7
+    style G23 fill:#a5d6a7
+    style G5 fill:#a5d6a7
+    style G2 fill:#a5d6a7
+    style SCK fill:#fff59d
+    style MISO fill:#fff59d
+    style MOSI fill:#fff59d
+    style CSN fill:#fff59d
+    style GDO0 fill:#fff59d
 ```
-CC1101          ESP32
-------          -----
-VCC     --->    3V3            -- 3.3V ONLY, never 5V!
-GND     --->    GND
-SCK     --->    G18  (GPIO18)   -- VSPI clock
-MISO    --->    G19  (GPIO19)   -- VSPI MISO
-MOSI    --->    G23  (GPIO23)   -- VSPI MOSI
-CSN/SS  --->    G5   (GPIO5)    -- VSPI chip select
-GDO0    --->    G2   (GPIO2)    -- interrupt/data line
-```
+
+| CC1101 Pin | ESP32 Silkscreen | GPIO | Function |
+|------------|-----------------|------|----------|
+| VCC | 3V3 | — | Power (3.3V ONLY, never 5V!) |
+| GND | GND | — | Ground |
+| SCK | G18 | GPIO18 | VSPI clock |
+| MISO | G19 | GPIO19 | VSPI MISO |
+| MOSI | G23 | GPIO23 | VSPI MOSI |
+| CSN/SS | G5 | GPIO5 | VSPI chip select |
+| GDO0 | G2 | GPIO2 | Interrupt / data line |
 
 ### CC1101 Pin Layout
 
@@ -158,11 +206,21 @@ product page or datasheet.
 
 Move the external LED from GPIO2 to GPIO25:
 
-```
-ESP32              220Ω resistor              LED
-G25 ●────────────[leg1 /\/\/\ leg2]──────────(+) long leg
-                                                    │
-GND ●──────────────────────────────────────(-) short leg
+```mermaid
+flowchart LR
+    G25["ESP32<br/>G25 (GPIO25)"]
+    R["220Ω Resistor<br/>leg1 in col 4<br/>leg2 in col 5"]
+    LED["LED<br/>+ long leg in col 5<br/>− short leg in col 6"]
+    GND["ESP32<br/>GND"]
+
+    G25 -->|"jumper wire → col 4"| R
+    R -->|"col 4–5 internally"| LED
+    LED -->|"col 5–6 internally"| GND
+
+    style G25 fill:#a5d6a7
+    style GND fill:#ef9a9a
+    style R fill:#fff59d
+    style LED fill:#ffeb3b,stroke:#f9a825,stroke-width:2px
 ```
 
 This frees up GPIO2 for the CC1101's GDO0 pin. The web interface LED
@@ -172,17 +230,56 @@ controls in Mission 3 will need their pin number updated from 2 to 25.
 
 Everything connected at once:
 
-```
-ESP32
-├── G2   (GPIO2)  --- CC1101 GDO0
-├── G5   (GPIO5)  --- CC1101 CSN/SS
-├── G18  (GPIO18) --- CC1101 SCK
-├── G19  (GPIO19) --- CC1101 MISO
-├── G23  (GPIO23) --- CC1101 MOSI
-├── G25  (GPIO25) --- [resistor] --- LED --- GND
-├── G4   (GPIO4)  --- [button] --- GND
-├── 3V3            --- CC1101 VCC
-└── GND            --- CC1101 GND, LED GND
+```mermaid
+flowchart LR
+    subgraph ESP32 ["ESP32"]
+        3V3["3V3"]
+        GND["GND"]
+        G2["G2<br/>GDO0"]
+        G5["G5<br/>CSN"]
+        G18["G18<br/>SCK"]
+        G19["G19<br/>MISO"]
+        G23["G23<br/>MOSI"]
+        G25["G25<br/>LED"]
+        G4["G4<br/>Button"]
+    end
+
+    subgraph CC1101 ["CC1101"]
+        VCC["VCC"]
+        CGND["GND"]
+        SCK["SCK"]
+        MISO["MISO"]
+        MOSI["MOSI"]
+        CSN["CSN"]
+        GDO0["GDO0"]
+    end
+
+    subgraph Breadboard ["Breadboard"]
+        R["220Ω"]
+        LED["LED"]
+        BTN["Button"]
+    end
+
+    3V3 -->|"3.3V"| VCC
+    GND --> CGND
+    G18 --> SCK
+    G19 --> MISO
+    G23 --> MOSI
+    G5 --> CSN
+    G2 --> GDO0
+    G25 --> R
+    R --> LED
+    LED --> GND
+    G4 --> BTN
+    BTN --> GND
+
+    style 3V3 fill:#ef9a9a
+    style VCC fill:#ef9a9a
+    style GND fill:#90caf9
+    style CGND fill:#90caf9
+    style R fill:#fff59d
+    style LED fill:#ffeb3b,stroke:#f9a825,stroke-width:2px
+    style BTN fill:#ce93d8
 ```
 
 ## Common Wiring Mistakes

@@ -33,44 +33,38 @@ for reliable results, use the external LED below.
 
 **Option B: External LED (recommended)**
 
+```mermaid
+flowchart LR
+    G2["ESP32<br/>G2 (GPIO2)"]
+    R["220Ω Resistor<br/>leg1 in col 4<br/>leg2 in col 5"]
+    LED["LED<br/>+ long leg in col 5<br/>− short leg in col 6"]
+    GND["ESP32<br/>GND"]
+
+    G2 -->|"jumper wire → col 4"| R
+    R -->|"col 4–5 internally"| LED
+    LED -->|"col 5–6 internally"| GND
+
+    style G2 fill:#a5d6a7
+    style GND fill:#ef9a9a
+    style R fill:#fff59d
+    style LED fill:#ffeb3b,stroke:#f9a825,stroke-width:2px
 ```
-  MISSION 1 WIRING — Blink an LED
 
-  Circuit (how electricity flows):
+Breadboard placement (top half, all in same row group):
 
-  ESP32              220Ω resistor              LED
-  G2  ●────────────[leg1 /\/\/\ leg2]──────────(+) long leg
-                                                      │
-  GND ●──────────────────────────────────────(-) short leg
+| Component | Leg / Pin | Breadboard Column | Row |
+|-----------|-----------|-------------------|-----|
+| Jumper wire from ESP32 G2 | — | col 4 | row a |
+| 220Ω resistor | leg 1 | col 4 | row c |
+| 220Ω resistor | leg 2 | col 5 | row c |
+| LED | + long leg | col 5 | row d |
+| LED | − short leg | col 6 | row d |
+| Jumper wire from ESP32 GND | — | col 6 | row a |
 
+Holes in the same column are connected internally. The center gap is not
+used — everything fits in the top half.
 
-  Breadboard placement (where each leg goes):
-
-       column →     4         5          6
-
-   row a    G2 wire     ·       GND wire         ← jumper wires from ESP32
-   row b       ·        ·          ·
-   row c   R leg 1   R leg 2       ·             ← 220Ω resistor (2 legs, 2 columns)
-   row d      ·      LED (+)    LED (-)          ← LED (long leg + short leg)
-   row e       ·        ·          ·
-              ═══════════════════════════════════════ center gap
-   row f       ·        ·          ·
-   row g       ·        ·          ·
-
-   (+) rail: empty     (-) rail: empty
-
-
-  How the breadboard connects things internally:
-
-   Each column of 5 holes is connected top-to-bottom (within the same half).
-   The center gap separates the top half (rows a-e) from the bottom half (rows f-j).
-
-   col 4:  G2 wire [row a]  ←──connected──→  R leg 1 [row c]
-   col 5:  R leg 2 [row c]  ←──connected──→  LED (+) [row d]
-   col 6:  LED (-) [row d]  ←──connected──→  GND wire [row a]
-
-   Flow: G2 → col 4 → resistor → col 5 → LED(+) → LED(-) → col 6 → GND
-```
+Flow: G2 → col 4 → resistor → col 5 → LED(+) → LED(−) → col 6 → GND
 
 Full wiring details: [04-wiring-guide.md](../../04-wiring-guide.md)
 

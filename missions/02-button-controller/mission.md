@@ -22,65 +22,50 @@ on and off with each press — like a light switch.
 
 ## Wiring
 
+```mermaid
+flowchart LR
+    subgraph LED_Circuit ["LED Circuit (same as Mission 1)"]
+        G2["G2"] -->|"wire → col 4"| R["220Ω<br/>col 4→5"]
+        R -->|"col 4–5"| LED["LED<br/>+ col 5, − col 6"]
+        LED -->|"col 5–6"| GND1["GND"]
+    end
+
+    subgraph Button_Circuit ["Button Circuit (straddles center gap)"]
+        G4["G4"] -->|"wire → col 8 top"| BTN["Button<br/>top pins: col 8–9 row c<br/>bottom pins: col 8–9 row f"]
+        BTN -->|"press connects<br/>col 8 top → bottom"| GND2["GND"]
+    end
+
+    style G2 fill:#a5d6a7
+    style GND1 fill:#ef9a9a
+    style G4 fill:#a5d6a7
+    style GND2 fill:#ef9a9a
+    style R fill:#fff59d
+    style LED fill:#ffeb3b,stroke:#f9a825,stroke-width:2px
+    style BTN fill:#ce93d8
 ```
-  MISSION 2 WIRING — Button Controller
 
-  Circuit (how electricity flows):
+Breadboard placement:
 
-  LED part (same as Mission 1):
-  ESP32              220Ω resistor              LED
-  G2  ●────────────[leg1 /\/\/\ leg2]──────────(+) long leg
-                                                      │
-  GND ●──────────────────────────────────────(-) short leg
+| Component | Leg / Pin | Column | Row | Notes |
+|-----------|-----------|--------|-----|-------|
+| **LED circuit** | | | | |
+| Jumper wire from ESP32 G2 | — | col 4 | row a | |
+| 220Ω resistor | leg 1 | col 4 | row c | same column as G2 wire |
+| 220Ω resistor | leg 2 | col 5 | row c | |
+| LED | + long leg | col 5 | row d | same column as R leg 2 |
+| LED | − short leg | col 6 | row d | |
+| Jumper wire from ESP32 GND | — | col 6 | row a | same column as LED − |
+| **Button circuit** | | | | |
+| Jumper wire from ESP32 G4 | — | col 8 | row a | top half |
+| Button | top-left pin | col 8 | row c | top half |
+| Button | top-right pin | col 9 | row c | top half (internally connected to top-left) |
+| Button | bottom-left pin | col 8 | row f | bottom half |
+| Button | bottom-right pin | col 9 | row f | bottom half (internally connected to bottom-left) |
+| Jumper wire from ESP32 GND | — | col 8 | row h | bottom half |
 
-  Button part:
-  ESP32                    button (press to connect)
-  G4  ●────────────────[top side  ⊞  bottom side]──────────● GND
-                       (top half of breadboard | bottom half)
-
-
-  Breadboard placement (where each leg goes):
-
-       column →     4         5          6         8         9
-
-   row a    G2 wire     ·       GND wire    ·         ·
-   row b       ·        ·          ·        ·         ·
-   row c   R leg 1   R leg 2       ·     BTN tL    BTN tR    ← resistor + button top pins
-   row d      ·      LED (+)    LED (-)    ·         ·         ← LED
-   row e       ·        ·          ·        ·         ·
-              ═══════════════════════════════════════════════ center gap
-   row f       ·        ·          ·     BTN bL    BTN bR    ← button bottom pins
-   row g       ·        ·          ·        ·         ·
-   row h       ·        ·          ·      GND wire    ·
-
-   (+) rail: empty     (-) rail: empty
-
-
-  How the breadboard connects things:
-
-   LED circuit (same as Mission 1):
-   col 4:  G2 wire [row a]  ←──connected──→  R leg 1 [row c]
-   col 5:  R leg 2 [row c]  ←──connected──→  LED (+) [row d]
-   col 6:  LED (-) [row d]  ←──connected──→  GND wire [row a]
-
-   Button circuit:
-   col 8:  G4 wire [row a]  ←──connected──→  BTN top-L [row c]
-           BTN bottom-L [row f]  ←──connected──→  GND wire [row h]
-
-   The button straddles the center gap:
-   - TOP side (pins in row c, top half): BTN top-L [col 8] and BTN top-R [col 9]
-     These two pins are internally connected (same side of the switch).
-   - BOTTOM side (pins in row f, bottom half): BTN bot-L [col 8] and BTN bot-R [col 9]
-     These two pins are internally connected (same side of the switch).
-   - Center gap separates col 8 top from col 8 bottom (NOT connected internally).
-   - When button is PRESSED: top side connects to bottom side.
-     So: G4 [col 8 top] → button press → GND [col 8 bottom] = LOW
-
-   With INPUT_PULLUP: not pressed = HIGH, pressed = LOW.
-
-  Legend: R=220Ω resistor, LED(+)=long leg, LED(-)=short leg
-          BTN tL/tR=button top-left/right pin, BTN bL/bR=button bottom-left/right pin
-```
+The button straddles the center gap. Top pins (row c) and bottom pins
+(row f) are in the same columns but separated by the gap. Pressing the
+button bridges them. With `INPUT_PULLUP`: not pressed = HIGH, pressed = LOW.
 
 Full wiring details: [04-wiring-guide.md](../../04-wiring-guide.md)
 
