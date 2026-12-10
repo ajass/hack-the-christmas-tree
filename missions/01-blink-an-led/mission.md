@@ -33,6 +33,8 @@ for reliable results, use the external LED below.
 
 **Option B: External LED (recommended)**
 
+![Mission 1 Wiring Diagram](../assets/wiring-mission-01.svg)
+
 ```mermaid
 flowchart LR
     G2["ESP32<br/>G2 (GPIO2)"]

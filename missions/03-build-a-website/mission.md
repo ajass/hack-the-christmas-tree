@@ -30,6 +30,8 @@ An ESP32 program that:
 
 Same as Mission 1 — just an LED on GPIO2:
 
+![Wiring Diagram](../assets/wiring-mission-01.svg)
+
 ```mermaid
 flowchart LR
     G2["ESP32<br/>G2 (GPIO2)"]

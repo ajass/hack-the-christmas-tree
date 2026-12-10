@@ -22,6 +22,8 @@ on and off with each press — like a light switch.
 
 ## Wiring
 
+![Mission 2 Wiring Diagram](../assets/wiring-mission-02.svg)
+
 ```mermaid
 flowchart LR
     subgraph LED_Circuit ["LED Circuit (same as Mission 1)"]

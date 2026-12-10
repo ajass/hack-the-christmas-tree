@@ -47,6 +47,8 @@ it for quick testing.
 
 ## Wiring 1: LED (Missions 1-3)
 
+![LED Wiring Diagram](assets/wiring-mission-01.svg)
+
 ```mermaid
 flowchart LR
     G2["ESP32<br/>G2 (GPIO2)"]
@@ -81,6 +83,8 @@ built-in LED connected to GPIO2 (inconsistent across batches). You can
 try it, but wire the external LED for reliable results.
 
 ## Wiring 2: Button (Mission 2+)
+
+![Button Wiring Diagram](assets/wiring-mission-02.svg)
 
 ```mermaid
 flowchart LR
@@ -126,6 +130,8 @@ The button straddles the center gap. Top pins (row c) and bottom pins
 button bridges them. With `INPUT_PULLUP`: not pressed = HIGH, pressed = LOW.
 
 ## Wiring 3: CC1101 RF Module (Missions 4+)
+
+![CC1101 Wiring Diagram](assets/wiring-cc1101.svg)
 
 ```mermaid
 flowchart LR
@@ -229,6 +235,8 @@ controls in Mission 3 will need their pin number updated from 2 to 25.
 ## Wiring 4: Full System (Mission 8)
 
 Everything connected at once:
+
+![Full System Wiring Diagram](assets/wiring-full-system.svg)
 
 ```mermaid
 flowchart LR

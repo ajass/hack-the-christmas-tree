@@ -36,6 +36,8 @@ for kids who want to try it at home.
 
 Same as Missions 1 and 3 — just an LED on GPIO2:
 
+![Wiring Diagram](../assets/wiring-mission-01.svg)
+
 ```mermaid
 flowchart LR
     G2["ESP32<br/>G2 (GPIO2)"]
