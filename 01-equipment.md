@@ -41,6 +41,7 @@
 | Arduino IDE 2.x | Write and upload code to the ESP32 |
 | ESP32 Arduino board package | Adds ESP32 support to Arduino IDE |
 | SmartRC-CC1101-Driver-Lib | CC1101 driver library (install via Arduino Library Manager) |
+| TurboWarp Desktop | Free Scratch-compatible IDE for controlling hardware (Mission 4) |
 
 ## Optional (Nice to Have)
 

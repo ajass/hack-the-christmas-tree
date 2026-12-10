@@ -24,6 +24,7 @@ to reach a Christmas tree across the room.
 ## The Software
 
 - **Arduino IDE** (with ESP32 board support) for C++ programming
+- **TurboWarp Desktop** (free) for controlling hardware from Scratch
 - **SmartRC-CC1101-Driver-Lib** (MIT) for CC1101 radio control
 - HTML, CSS, and JavaScript for the web interface (served from the ESP32 itself)
 
@@ -31,20 +32,26 @@ to reach a Christmas tree across the room.
 
 ```
 hack-the-christmas-tree/
-├── docs/
-│   ├── mission-roadmap.md       One-page overview of all missions
-│   ├── equipment-list.md        What to buy and what's optional
-│   ├── architecture.md          How the pieces fit together
-│   └── technical-notes.md       Prerequisites and known uncertainties
+├── 01-equipment.md              What to buy and what's optional
+├── 02-roadmap.md                One-page overview of all missions
+├── 03-architecture.md           How the pieces fit together
+├── 04-wiring-guide.md           Pin-by-pin wiring reference
+├── 05-technical-notes.md        Prerequisites and known uncertainties
 ├── missions/
-│   ├── mission-01-blink-an-led.md
-│   ├── mission-02-button-controller.md
-│   ├── mission-03-build-a-website.md
+│   ├── 01-blink-an-led/
+│   │   ├── mission.md
+│   │   └── blink.ino
+│   ├── 02-button-controller/
+│   │   ├── mission.md
+│   │   └── button-led.ino
+│   ├── 03-build-a-website/
+│   │   ├── mission.md
+│   │   └── web-led.ino
+│   ├── 04-scratch-bridge/
+│   │   ├── mission.md
+│   │   ├── extension.js
+│   │   └── web-led-cors.ino
 │   └── ... (more missions added as developed)
-├── sketches/
-│   └── mission-XX-.../*.ino     Arduino sketches for each mission
-├── hardware/
-│   └── wiring-guide.md          Pin-by-pin wiring reference
 └── LICENSE
 ```
 

@@ -22,22 +22,48 @@ on and off with each press — like a light switch.
 
 ## Wiring
 
-### LED (same as Mission 1)
-
 ```
-ESP32 GPIO2 ---[ 220 or 330 ohm resistor ]--- LED (+) --- LED (-) --- ESP32 GND
+  MISSION 2 WIRING — Button Controller
+
+  Circuit:
+                     220Ω
+  ESP32 G2 ●───────[ /\/\/ ]──────● LED (+) long leg
+                                    │
+  ESP32 GND ●──────────┬──────────● LED (-) short leg
+                        │
+  ESP32 G4 ●───────[ button ]──────┘
+
+
+  Breadboard layout:
+
+       col →   1   2   3   4   5   6   7   8   9
+
+   (+) ═══╪═══╪═══╪═══╪═══╪═══╪═══╪═══╪═══╪═══
+
+   row a   ·   ·   ·   ·   ·   ·   ·   ·   ·
+   row b   ·   ·   ·   ·   ·   ·   ·   ·   ·
+   row c   ·   ·   ·  [R]  ·   ·   ·   ·   ·     ← 220Ω resistor
+   ═════════════════════════════════════════════ center gap
+   row d   ·   ·   ·  [R]  ·  [B]  ·  [L]  ·     ← button (col 5-6), LED (col 8)
+   row e   ·   ·   ·   ·   ·  [B]  ·  [L]  ·
+                                    
+   (-) ═══╪═══╪═══╪═══╪═══╪═══╪═══╪═══╪═══╪═══
+
+   Wires:
+     ESP32 G2  ─────► col 4 (resistor top)
+     ESP32 G4  ─────► col 5 (button, one side)
+     ESP32 GND ─────► (-) rail
+     col 6 (button other side) ──► (-) rail (jumper)
+     col 8 row e (LED short leg) ─► (-) rail (jumper)
 ```
 
-### Button
+Notes:
+- The button straddles the center gap (col 5 above gap, col 6 below gap).
+  This ensures the button connects across the gap when pressed.
+- Use `INPUT_PULLUP` in code — no external resistor needed for the button.
+- [R] = 220Ω resistor, [B] = push button, [L] = LED
 
-```
-ESP32 GPIO4 --- [button] --- ESP32 GND
-```
-
-Place the tactile switch on the breadboard straddling the center channel.
-Connect one side to GPIO4 and the other to GND.
-
-Full wiring details: [hardware/wiring-guide.md](../hardware/wiring-guide.md)
+Full wiring details: [04-wiring-guide.md](../../04-wiring-guide.md)
 
 ## Code: Version 1 — Press to Light
 

@@ -28,10 +28,36 @@ An ESP32 program that:
 
 ## Wiring
 
-Same as Mission 1:
+Same as Mission 1 — just an LED on GPIO2:
 
 ```
-ESP32 GPIO2 ---[ 220 or 330 ohm resistor ]--- LED (+) --- LED (-) --- ESP32 GND
+  MISSION 3 WIRING — Build a Website
+
+  Circuit:                     220Ω
+  ESP32 G2 ●───────[ /\/\/ ]──────● LED (+) long leg
+                                    │
+  ESP32 GND ●──────────────────────● LED (-) short leg
+
+
+  Breadboard layout:
+
+       col →   1   2   3   4   5   6   7
+
+   (+) ═══╪═══╪═══╪═══╪═══╪═══╪═══╪═══
+
+   row a   ·   ·   ·   ·   ·   ·   ·
+   row b   ·   ·   ·   ·   ·   ·   ·
+   row c   ·   ·   ·  [R]  ·   ·   ·     ← 220Ω resistor
+   ══════════════════════════════════════ center gap
+   row d   ·   ·   ·  [R]  ·   ·   ·
+   row e   ·   ·   ·   ·   ·  [L]  ·     ← LED (long leg row d, short leg row e)
+
+   (-) ═══╪═══╪═══╪═══╪═══╪═══╪═══╪═══
+
+   Wires:
+     ESP32 G2  ─────► col 4 (resistor top)
+     ESP32 GND ─────► (-) rail
+     col 6 row e ───► (-) rail (jumper)
 ```
 
 ## Code

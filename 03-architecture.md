@@ -3,29 +3,29 @@
 ## System Overview
 
 ```
-                    Phone / Tablet / Computer
-                            |
-                        Wi-Fi (home network)
-                            |
-                    +---------------+
-                    |    ESP32      |
-                    |  Web Server   |
-                    |  (Arduino C++)|
-                    +---------------+
-                       |         |
-            GPIO pins  |         |  SPI bus
-                       v         v
-                  +-------+  +----------+
-                  | LED / |  |  CC1101   |
-                  |Button |  |  RF Radio |
-                  +-------+  +----------+
-                                |
-                          433.92 MHz RF
-                                |
-                      +-----------------+
-                      | Christmas Tree  |
-                      |   Receiver      |
-                      +-----------------+
+         Phone / Tablet / Computer
+                 |
+        Wi-Fi (home network)
+                 |
+         +---------------+
+         |    ESP32      |
+         |  Web Server   |◄──── TurboWarp Desktop (Scratch)
+         |  (Arduino C++)|        |
+         +---------------+        |
+            |         |           |
+ GPIO pins  |         |  SPI bus  |
+            v         v           |
+       +-------+  +----------+    |
+       | LED / |  |  CC1101   |   |
+       |Button |  |  RF Radio |   |
+       +-------+  +----------+    |
+                     |             |
+               433.92 MHz RF       |
+                     |             |
+           +-----------------+     |
+           | Christmas Tree  |     |
+           |   Receiver      |     |
+           +-----------------+     |
 ```
 
 ## ESP32 Web Server
@@ -107,20 +107,23 @@ The button reads LOW when pressed, HIGH when not pressed.
 ## Code Architecture
 
 ```
-sketches/
-├── mission-01-blink/
+missions/
+├── 01-blink-an-led/
 │   └── blink.ino              Minimal: setup + loop, digitalWrite
-├── mission-02-button/
+├── 02-button-controller/
 │   └── button-led.ino         Add: digitalRead, if/else
-├── mission-03-webserver/
+├── 03-build-a-website/
 │   └── web-led.ino            Add: WiFi, WebServer, HTML string
-├── mission-04-meet-radio/
+├── 04-scratch-bridge/
+│   ├── web-led-cors.ino       Add: CORS headers for Scratch access
+│   └── extension.js           Scratch/TurboWarp extension (fetch blocks)
+├── 05-meet-the-radio/
 │   └── rf-detect.ino          Add: SPI, SmartRC library, CC1101 init
-├── mission-05-spy-signal/
+├── 06-spy-signal/
 │   └── rf-capture.ino         Add: ReceiveData, serial output
-├── mission-07-become-remote/
+├── 08-become-remote/
 │   └── rf-transmit.ino        Add: SetTx, SendData
-└── mission-08-take-control/
+└── 09-take-control/
     └── tree-controller.ino    Combine: WebServer + RF transmit
 ```
 
@@ -129,12 +132,15 @@ sketches/
 The web server and RF functionality are developed independently:
 
 1. LED control via web (Mission 3) proves the web pipeline works
-2. RF detection (Mission 4) proves the radio pipeline works
-3. They merge in Mission 8
+2. Scratch control (Mission 4) reuses the same web endpoints from
+   a different client — no new ESP32 code beyond CORS headers
+3. RF detection (Mission 5) proves the radio pipeline works
+4. They merge in Mission 9
 
-This means if the radio part is difficult, the web part still works and
-is independently satisfying. If the web part is difficult, the radio part
-still works via Serial Monitor commands. Neither blocks the other.
+This means if the radio part is difficult, the web/Scratch part still
+works and is independently satisfying. If the web part is difficult,
+the radio part still works via Serial Monitor commands. Neither blocks
+the other.
 
 ## RF Safety
 

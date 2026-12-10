@@ -34,11 +34,37 @@ for reliable results, use the external LED below.
 **Option B: External LED (recommended)**
 
 ```
-ESP32 GPIO2 ---[ 220 or 330 ohm resistor ]--- LED long leg (+)
-LED short leg (-) --- ESP32 GND
+  MISSION 1 WIRING — Blink an LED
+
+  Circuit:
+                     220Ω
+  ESP32 G2 ●───────[ /\/\/ ]──────● LED (+) long leg
+                                    │
+  ESP32 GND ●──────────────────────● LED (-) short leg
+
+
+  Breadboard layout:
+
+       col →   1   2   3   4   5   6   7
+                                    
+   (+) ═══╪═══╪═══╪═══╪═══╪═══╪═══╪═══
+                                    
+   row a   ·   ·   ·   ·   ·   ·   ·
+   row b   ·   ·   ·   ·   ·   ·   ·
+   row c   ·   ·   ·  [R]  ·   ·   ·     ← 220Ω resistor
+   ══════════════════════════════════════ center gap
+   row d   ·   ·   ·  [R]  ·   ·   ·
+   row e   ·   ·   ·   ·   ·  [L]  ·     ← LED (long leg row d, short leg row e)
+                                    
+   (-) ═══╪═══╪═══╪═══╪═══╪═══╪═══╪═══
+
+   Wires:
+     ESP32 G2  ─────► col 4 (resistor top)
+     ESP32 GND ─────► (-) rail
+     col 6 row e ───► (-) rail (jumper)
 ```
 
-Full wiring details: [hardware/wiring-guide.md](../hardware/wiring-guide.md)
+Full wiring details: [04-wiring-guide.md](../../04-wiring-guide.md)
 
 ## Code
 
@@ -148,7 +174,7 @@ Change the blink pattern. Try these:
 
 ### Before the Session
 
-- Install Arduino IDE and ESP32 board support (see [technical-notes.md](../docs/technical-notes.md))
+- Install Arduino IDE and ESP32 board support (see [05-technical-notes.md](../../05-technical-notes.md))
 - Test that the ESP32 shows up as a serial port when plugged in
 - Test that you can upload a blank sketch (just `void setup(){} void loop(){}`)
 - Have the ESP32 board package already installed — this is a large download
