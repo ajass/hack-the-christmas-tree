@@ -25,43 +25,62 @@ on and off with each press — like a light switch.
 ```
   MISSION 2 WIRING — Button Controller
 
-  Circuit:
-                     220Ω
-  ESP32 G2 ●───────[ /\/\/ ]──────● LED (+) long leg
-                                    │
-  ESP32 GND ●──────────┬──────────● LED (-) short leg
-                        │
-  ESP32 G4 ●───────[ button ]──────┘
+  Circuit (how electricity flows):
+
+  LED part (same as Mission 1):
+  ESP32              220Ω resistor              LED
+  G2  ●────────────[leg1 /\/\/\ leg2]──────────(+) long leg
+                                                      │
+  GND ●──────────────────────────────────────(-) short leg
+
+  Button part:
+  ESP32                    button (press to connect)
+  G4  ●────────────────[top side  ⊞  bottom side]──────────● GND
+                       (top half of breadboard | bottom half)
 
 
-  Breadboard layout:
+  Breadboard placement (where each leg goes):
 
-       col →   1   2   3   4   5   6   7   8   9
+       column →     4         5          6         8         9
 
-   (+) ═══╪═══╪═══╪═══╪═══╪═══╪═══╪═══╪═══╪═══
+   row a    G2 wire     ·       GND wire    ·         ·
+   row b       ·        ·          ·        ·         ·
+   row c   R leg 1   R leg 2       ·     BTN tL    BTN tR    ← resistor + button top pins
+   row d      ·      LED (+)    LED (-)    ·         ·         ← LED
+   row e       ·        ·          ·        ·         ·
+              ═══════════════════════════════════════════════ center gap
+   row f       ·        ·          ·     BTN bL    BTN bR    ← button bottom pins
+   row g       ·        ·          ·        ·         ·
+   row h       ·        ·          ·      GND wire    ·
 
-   row a   ·   ·   ·   ·   ·   ·   ·   ·   ·
-   row b   ·   ·   ·   ·   ·   ·   ·   ·   ·
-   row c   ·   ·   ·  [R]  ·   ·   ·   ·   ·     ← 220Ω resistor
-   ═════════════════════════════════════════════ center gap
-   row d   ·   ·   ·  [R]  ·  [B]  ·  [L]  ·     ← button (col 5-6), LED (col 8)
-   row e   ·   ·   ·   ·   ·  [B]  ·  [L]  ·
-                                    
-   (-) ═══╪═══╪═══╪═══╪═══╪═══╪═══╪═══╪═══╪═══
+   (+) rail: empty     (-) rail: empty
 
-   Wires:
-     ESP32 G2  ─────► col 4 (resistor top)
-     ESP32 G4  ─────► col 5 (button, one side)
-     ESP32 GND ─────► (-) rail
-     col 6 (button other side) ──► (-) rail (jumper)
-     col 8 row e (LED short leg) ─► (-) rail (jumper)
+
+  How the breadboard connects things:
+
+   LED circuit (same as Mission 1):
+   col 4:  G2 wire [row a]  ←──connected──→  R leg 1 [row c]
+   col 5:  R leg 2 [row c]  ←──connected──→  LED (+) [row d]
+   col 6:  LED (-) [row d]  ←──connected──→  GND wire [row a]
+
+   Button circuit:
+   col 8:  G4 wire [row a]  ←──connected──→  BTN top-L [row c]
+           BTN bottom-L [row f]  ←──connected──→  GND wire [row h]
+
+   The button straddles the center gap:
+   - TOP side (pins in row c, top half): BTN top-L [col 8] and BTN top-R [col 9]
+     These two pins are internally connected (same side of the switch).
+   - BOTTOM side (pins in row f, bottom half): BTN bot-L [col 8] and BTN bot-R [col 9]
+     These two pins are internally connected (same side of the switch).
+   - Center gap separates col 8 top from col 8 bottom (NOT connected internally).
+   - When button is PRESSED: top side connects to bottom side.
+     So: G4 [col 8 top] → button press → GND [col 8 bottom] = LOW
+
+   With INPUT_PULLUP: not pressed = HIGH, pressed = LOW.
+
+  Legend: R=220Ω resistor, LED(+)=long leg, LED(-)=short leg
+          BTN tL/tR=button top-left/right pin, BTN bL/bR=button bottom-left/right pin
 ```
-
-Notes:
-- The button straddles the center gap (col 5 above gap, col 6 below gap).
-  This ensures the button connects across the gap when pressed.
-- Use `INPUT_PULLUP` in code — no external resistor needed for the button.
-- [R] = 220Ω resistor, [B] = push button, [L] = LED
 
 Full wiring details: [04-wiring-guide.md](../../04-wiring-guide.md)
 

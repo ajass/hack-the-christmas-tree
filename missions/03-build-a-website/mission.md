@@ -33,31 +33,37 @@ Same as Mission 1 — just an LED on GPIO2:
 ```
   MISSION 3 WIRING — Build a Website
 
-  Circuit:                     220Ω
-  ESP32 G2 ●───────[ /\/\/ ]──────● LED (+) long leg
-                                    │
-  ESP32 GND ●──────────────────────● LED (-) short leg
+  Circuit (how electricity flows):
+
+  ESP32              220Ω resistor              LED
+  G2  ●────────────[leg1 /\/\/\ leg2]──────────(+) long leg
+                                                      │
+  GND ●──────────────────────────────────────(-) short leg
 
 
-  Breadboard layout:
+  Breadboard placement (where each leg goes):
 
-       col →   1   2   3   4   5   6   7
+       column →     4         5          6
 
-   (+) ═══╪═══╪═══╪═══╪═══╪═══╪═══╪═══
+   row a    G2 wire     ·       GND wire         ← jumper wires from ESP32
+   row b       ·        ·          ·
+   row c   R leg 1   R leg 2       ·             ← 220Ω resistor (2 legs, 2 columns)
+   row d      ·      LED (+)    LED (-)          ← LED (long leg + short leg)
+   row e       ·        ·          ·
+              ═══════════════════════════════════════ center gap
+   row f       ·        ·          ·
+   row g       ·        ·          ·
 
-   row a   ·   ·   ·   ·   ·   ·   ·
-   row b   ·   ·   ·   ·   ·   ·   ·
-   row c   ·   ·   ·  [R]  ·   ·   ·     ← 220Ω resistor
-   ══════════════════════════════════════ center gap
-   row d   ·   ·   ·  [R]  ·   ·   ·
-   row e   ·   ·   ·   ·   ·  [L]  ·     ← LED (long leg row d, short leg row e)
+   (+) rail: empty     (-) rail: empty
 
-   (-) ═══╪═══╪═══╪═══╪═══╪═══╪═══╪═══
 
-   Wires:
-     ESP32 G2  ─────► col 4 (resistor top)
-     ESP32 GND ─────► (-) rail
-     col 6 row e ───► (-) rail (jumper)
+  How the breadboard connects things internally:
+
+   col 4:  G2 wire [row a]  ←──connected──→  R leg 1 [row c]
+   col 5:  R leg 2 [row c]  ←──connected──→  LED (+) [row d]
+   col 6:  LED (-) [row d]  ←──connected──→  GND wire [row a]
+
+   Flow: G2 → col 4 → resistor → col 5 → LED(+) → LED(-) → col 6 → GND
 ```
 
 ## Code

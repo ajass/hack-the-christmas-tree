@@ -48,7 +48,36 @@ it for quick testing.
 ## Wiring 1: LED (Missions 1-3)
 
 ```
-ESP32 GPIO2 ---[ 220 or 330 ohm resistor ]--- LED (+) --- LED (-) --- ESP32 GND
+  Circuit:
+
+  ESP32              220Ω resistor              LED
+  G2  ●────────────[leg1 /\/\/\ leg2]──────────(+) long leg
+                                                      │
+  GND ●──────────────────────────────────────(-) short leg
+
+
+  Breadboard placement:
+
+       column →     4         5          6
+
+   row a    G2 wire     ·       GND wire         ← jumper wires from ESP32
+   row b       ·        ·          ·
+   row c   R leg 1   R leg 2       ·             ← 220Ω resistor (2 legs, 2 columns)
+   row d      ·      LED (+)    LED (-)          ← LED (long leg + short leg)
+   row e       ·        ·          ·
+              ═══════════════════════════════════════ center gap
+   row f       ·        ·          ·
+
+   (+) rail: empty     (-) rail: empty
+
+
+  Internal connections:
+
+   col 4:  G2 wire [row a]  ←──connected──→  R leg 1 [row c]
+   col 5:  R leg 2 [row c]  ←──connected──→  LED (+) [row d]
+   col 6:  LED (-) [row d]  ←──connected──→  GND wire [row a]
+
+   Flow: G2 → col 4 → resistor → col 5 → LED(+) → LED(-) → col 6 → GND
 ```
 
 The resistor goes between the GPIO pin and the LED's longer leg (anode).
@@ -61,31 +90,49 @@ try it, but wire the external LED for reliable results.
 ## Wiring 2: Button (Mission 2+)
 
 ```
-ESP32 GPIO4 --- [button] --- ESP32 GND
+  Circuit:
+
+  ESP32                    button (press to connect)
+  G4  ●────────────────[top side  ⊞  bottom side]──────────● GND
+                       (top half of breadboard | bottom half)
+
+
+  Breadboard placement (button straddles center gap):
+
+       column →     8         9
+
+   row a    G4 wire     ·              ← jumper wire from ESP32
+   row b       ·        ·
+   row c   BTN tL    BTN tR          ← button top pins (internally connected)
+          ═════════════════════════════════ center gap
+   row f   BTN bL    BTN bR          ← button bottom pins (internally connected)
+   row g       ·        ·
+   row h   GND wire    ·              ← jumper wire from ESP32
+
+
+  Internal connections:
+
+   col 8:  G4 wire [row a]  ←──connected──→  BTN top-L [row c]
+           BTN bottom-L [row f]  ←──connected──→  GND wire [row h]
+
+   Button straddles center gap. Top pins and bottom pins are in the same
+   columns but separated by the gap. Pressing the button connects them.
+
+   With INPUT_PULLUP: not pressed = HIGH, pressed = LOW.
 ```
-
-Use a 4-pin tactile switch. Place it on the breadboard straddling the
-center channel. Wire one side to GPIO4 and the other to GND.
-
-We use `INPUT_PULLUP` in code, which means:
-- No external resistor needed
-- The pin reads HIGH when the button is NOT pressed
-- The pin reads LOW when the button IS pressed
-
-This feels backwards at first but is standard practice in electronics.
 
 ## Wiring 3: CC1101 RF Module (Missions 4+)
 
 ```
 CC1101          ESP32
 ------          -----
-VCC     --->    3V3  (J2 pin 1)  -- 3.3V ONLY, never 5V!
-GND     --->    GND  (J2 pin 14 or J3 pin 1)
-SCK     --->    IO18 (J3 pin 9)  -- VSPI clock
-MISO    --->    IO19 (J3 pin 8)  -- VSPI MISO
-MOSI    --->    IO23 (J3 pin 2)  -- VSPI MOSI
-CSN/SS  --->    IO5  (J3 pin 10) -- VSPI chip select
-GDO0    --->    IO2  (J3 pin 15) -- interrupt/data line
+VCC     --->    3V3            -- 3.3V ONLY, never 5V!
+GND     --->    GND
+SCK     --->    G18  (GPIO18)   -- VSPI clock
+MISO    --->    G19  (GPIO19)   -- VSPI MISO
+MOSI    --->    G23  (GPIO23)   -- VSPI MOSI
+CSN/SS  --->    G5   (GPIO5)    -- VSPI chip select
+GDO0    --->    G2   (GPIO2)    -- interrupt/data line
 ```
 
 ### CC1101 Pin Layout
@@ -112,7 +159,10 @@ product page or datasheet.
 Move the external LED from GPIO2 to GPIO25:
 
 ```
-ESP32 GPIO25 ---[ 220 or 330 ohm ]--- LED (+) --- LED (-) --- ESP32 GND
+ESP32              220Ω resistor              LED
+G25 ●────────────[leg1 /\/\/\ leg2]──────────(+) long leg
+                                                    │
+GND ●──────────────────────────────────────(-) short leg
 ```
 
 This frees up GPIO2 for the CC1101's GDO0 pin. The web interface LED
