@@ -3,43 +3,47 @@
 This is the reference for all wiring in the project. Each mission
 references back here so you only have to learn the wiring once.
 
-## ESP32 DevKitC V4 Pin Reference
+## ESP32 Pin Reference (HiLetgo ESP-WROOM-32, 38-pin)
 
-The board has two header rows. Here are the pins we use:
+The board has two header rows of 19 pins each. The silkscreen labels
+use a "G" prefix for GPIO pins (G18 = GPIO18, G23 = GPIO23, etc.).
+Here are the pins we use:
 
-### Left Header (J2)
+### One Side (pins used for SPI + LED + GDO0)
 
-| Header Label | GPIO | Used For |
-|-------------|------|----------|
-| 3V3 | — | 3.3V power (for CC1101, sensors) |
+| Silkscreen | GPIO | Used For |
+|-----------|------|----------|
+| 3V3 | — | 3.3V power (for CC1101) |
 | GND | — | Ground |
-| IO32 | GPIO32 | (available) |
-| IO33 | GPIO33 | (available) |
-| IO25 | GPIO25 | (available) |
-| IO26 | GPIO26 | (available) |
-| IO27 | GPIO27 | (available) |
+| G23 | GPIO23 | VSPI MOSI (CC1101) |
+| G19 | GPIO19 | VSPI MISO (CC1101) |
+| G18 | GPIO18 | VSPI SCK (CC1101) |
+| G5 | GPIO5 | VSPI CS/SS (CC1101) |
+| G4 | GPIO4 | Button input |
+| G2 | GPIO2 | CC1101 GDO0 (Missions 4+) |
+| G25 | GPIO25 | LED output (Missions 4+) |
 
-### Right Header (J3)
+### Other Side (pins used for LED in Missions 1-3)
 
-| Header Label | GPIO | Used For |
-|-------------|------|----------|
+| Silkscreen | GPIO | Used For |
+|-----------|------|----------|
+| 3V3 | — | 3.3V power |
 | GND | — | Ground |
-| IO23 | GPIO23 | VSPI MOSI (CC1101) |
-| IO22 | GPIO22 | (available) |
-| IO21 | GPIO21 | (available) |
-| GND | — | Ground |
-| IO19 | GPIO19 | VSPI MISO (CC1101) |
-| IO18 | GPIO18 | VSPI SCK (CC1101) |
-| IO5 | GPIO5 | VSPI CS/SS (CC1101) |
-| IO4 | GPIO4 | Button input |
-| IO2 | GPIO2 | LED output + CC1101 GDO0 |
-| IO15 | GPIO15 | (available) |
+| G25 | GPIO25 | LED (when moved from GPIO2) |
+| G26 | GPIO26 | (available, challenge missions) |
+| G27 | GPIO27 | (available, challenge missions) |
+| G32 | GPIO32 | (available) |
+| G33 | GPIO33 | (available) |
 
 Note: GPIO2 does double duty — it is the LED output in Missions 1-3
 and the CC1101 GDO0 interrupt line in Missions 4+. When we add the
-CC1101, we move the external LED to a different pin (GPIO25) and use
-GPIO2 for GDO0. This is because the SmartRC library defaults to GPIO2
-for GDO0.
+CC1101, we move the external LED to GPIO25 and use GPIO2 for GDO0.
+This is because the SmartRC library defaults to GPIO2 for GDO0.
+
+Note: The HiLetgo board may or may not have an onboard LED on GPIO2.
+Some batches have one, some don't. For Mission 1, wire an external
+LED to be safe. If your board does have an onboard LED, you can use
+it for quick testing.
 
 ## Wiring 1: LED (Missions 1-3)
 
@@ -50,9 +54,9 @@ ESP32 GPIO2 ---[ 220 or 330 ohm resistor ]--- LED (+) --- LED (-) --- ESP32 GND
 The resistor goes between the GPIO pin and the LED's longer leg (anode).
 The shorter leg (cathode) goes to GND.
 
-If you just want to test without wiring, most DevKitC boards have a
-built-in LED connected to GPIO2. You can skip the external LED for
-Mission 1 and still see it blink.
+If you just want to test without wiring, some HiLetgo ESP32 boards have a
+built-in LED connected to GPIO2 (inconsistent across batches). You can
+try it, but wire the external LED for reliable results.
 
 ## Wiring 2: Button (Mission 2+)
 
@@ -120,15 +124,15 @@ Everything connected at once:
 
 ```
 ESP32
-├── GPIO2  --- CC1101 GDO0
-├── GPIO5  --- CC1101 CSN/SS
-├── GPIO18 --- CC1101 SCK
-├── GPIO19 --- CC1101 MISO
-├── GPIO23 --- CC1101 MOSI
-├── GPIO25 --- [resistor] --- LED --- GND
-├── GPIO4  --- [button] --- GND
-├── 3V3    --- CC1101 VCC
-└── GND    --- CC1101 GND, LED GND
+├── G2   (GPIO2)  --- CC1101 GDO0
+├── G5   (GPIO5)  --- CC1101 CSN/SS
+├── G18  (GPIO18) --- CC1101 SCK
+├── G19  (GPIO19) --- CC1101 MISO
+├── G23  (GPIO23) --- CC1101 MOSI
+├── G25  (GPIO25) --- [resistor] --- LED --- GND
+├── G4   (GPIO4)  --- [button] --- GND
+├── 3V3            --- CC1101 VCC
+└── GND            --- CC1101 GND, LED GND
 ```
 
 ## Common Wiring Mistakes

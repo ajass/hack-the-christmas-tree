@@ -61,17 +61,17 @@ The ESP32 runs an HTTP web server using the Arduino `WebServer` library
 
 The CC1101 communicates with the ESP32 over SPI (Serial Peripheral Interface).
 
-### Wiring (verified against ESP32-DevKitC V4 pinout and SmartRC library)
+### Wiring (verified against HiLetgo ESP-WROOM-32 pinout and SmartRC library)
 
-| CC1101 Pin | ESP32 GPIO | ESP32 Header | Function |
-|------------|-----------|-------------|----------|
-| VCC | 3.3V | J2 pin 1 (3V3) | Power (3.3V ONLY) |
-| GND | GND | J2 pin 14 or J3 pin 1 | Ground |
-| SCK | GPIO18 | J3 pin 9 (IO18) | SPI clock |
-| MISO | GPIO19 | J3 pin 8 (IO19) | ESP32 reads from CC1101 |
-| MOSI | GPIO23 | J3 pin 2 (IO23) | ESP32 writes to CC1101 |
-| CSN/SS | GPIO5 | J3 pin 10 (IO5) | Chip select |
-| GDO0 | GPIO2 | J3 pin 15 (IO2) | Interrupt / data line |
+| CC1101 Pin | ESP32 GPIO | ESP32 Silkscreen | Function |
+|------------|-----------|-----------------|----------|
+| VCC | 3.3V | 3V3 | Power (3.3V ONLY) |
+| GND | GND | GND | Ground |
+| SCK | GPIO18 | G18 | SPI clock |
+| MISO | GPIO19 | G19 | ESP32 reads from CC1101 |
+| MOSI | GPIO23 | G23 | ESP32 writes to CC1101 |
+| CSN/SS | GPIO5 | G5 | Chip select |
+| GDO0 | GPIO2 | G2 | Interrupt / data line |
 
 These are the ESP32's default VSPI pins. No custom pin mapping needed.
 
@@ -90,8 +90,9 @@ means less configuration and fewer surprises.
 | LED anode (+) | GPIO2 (via 220/330 ohm resistor) |
 | LED cathode (-) | GND |
 
-GPIO2 is also the onboard LED on most ESP32 DevKitC boards, so you can
-see it blink without any external wiring at all.
+GPIO2 is also the onboard LED on some ESP32 boards, so you can
+see it blink without any external wiring. On the HiLetgo board, this
+LED may or may not be present depending on the batch.
 
 ### Button (Mission 2+)
 

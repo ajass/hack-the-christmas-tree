@@ -13,12 +13,13 @@
 3. **Install the CC1101 library** (needed from Mission 4 onward):
    - Tools > Manage Libraries > search "SmartRC CC1101" > install
 4. **Install USB drivers** if needed:
-   - Most DevKitC V4 boards use CP2102 or CH340 USB-to-UART bridge
+   - Most HiLetgo ESP32 boards use CP2102 or CH340 USB-to-UART bridge
    - macOS and Linux usually have these built in
    - Windows may need drivers from Silicon Labs (CP2102) or WCH (CH340)
 5. **Select the board:**
-   - Tools > Board > ESP32 Arduino > "DOIT ESP32 DEVKIT V1" or
-     "ESP32 Dev Module" (either works for the WROOM-32)
+   - Tools > Board > ESP32 Arduino > "DOIT ESP32 DEVKIT V1"
+     (standard for 38-pin ESP32 boards like the HiLetgo; "ESP32 Dev Module"
+     also works)
    - Tools > Port > select the COM port (Windows) or /dev/ttyUSB0
      or /dev/tty.usbserial-* (macOS/Linux)
 
@@ -94,7 +95,7 @@ problem for the use case.
 
 ### 5. Power Supply
 
-The ESP32 DevKitC can power the CC1101 from its 3.3V pin, but the CC1101
+The ESP32 can power the CC1101 from its 3.3V pin, but the CC1101
 draws up to ~30 mA during transmission. Combined with the ESP32's Wi-Fi
 (~80-120 mA peaks), the total is within USB power limits (~500 mA). No
 external power supply should be needed.
@@ -113,7 +114,8 @@ external power supply should be needed.
 
 ## References
 
-- ESP32-DevKitC V4 User Guide: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html
+- ESP32 DevKitC V4 User Guide: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html
+- ESP32 Pinout Reference (Random Nerd Tutorials): https://randomnerdtutorials.com/esp32-pinout-reference-gpios/
 - ESP32 Datasheet: https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf
 - SmartRC-CC1101-Driver-Lib: https://github.com/LSatan/SmartRC-CC1101-Driver-Lib
 - FCC ID 2AISHYLM-M2: https://fccid.io/2AISHYLM-M2

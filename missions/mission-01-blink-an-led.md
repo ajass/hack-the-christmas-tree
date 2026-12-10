@@ -12,21 +12,26 @@ repeats forever. This is the "Hello World" of electronics.
 
 ## Equipment Needed
 
-- ESP32-WROOM-32 DevKitC
+- HiLetgo ESP-WROOM-32 (ESP32 ESP-32S) development board
 - USB cable (data-capable)
 - Computer with Arduino IDE installed
-- One LED (any color) and one 220 or 330 ohm resistor (optional for now)
+- One LED (any color) and one 220 or 330 ohm resistor
 
-No breadboard needed for this mission if you use the onboard LED.
+An external LED is recommended even if your board has an onboard LED,
+because the HiLetgo board's onboard LED (if present) is inconsistently
+wired across batches. Wire the external LED so you know exactly what
+you are controlling.
 
 ## Wiring
 
-**Option A: Onboard LED (no wiring needed)**
+**Option A: Onboard LED (quick test only)**
 
-Most ESP32 DevKitC boards have a small LED connected to GPIO2. You can
-see it on the board near the USB port. Skip the external LED for now.
+Some HiLetgo ESP32 boards have a small LED connected to GPIO2, but this
+is inconsistent across batches. If you see a small LED on your board
+light up when you upload, it may be on GPIO2. You can test with it, but
+for reliable results, use the external LED below.
 
-**Option B: External LED**
+**Option B: External LED (recommended)**
 
 ```
 ESP32 GPIO2 ---[ 220 or 330 ohm resistor ]--- LED long leg (+)
@@ -97,7 +102,9 @@ will tell you which line is missing it.
 
 1. Plug the ESP32 into your computer with the USB cable.
 2. In Arduino IDE:
-   - Tools > Board > ESP32 Arduino > "ESP32 Dev Module" (or "DOIT ESP32 DEVKIT V1")
+   - Tools > Board > ESP32 Arduino > "DOIT ESP32 DEVKIT V1"
+     (this is the standard board package entry for 38-pin ESP32 boards
+     like the HiLetgo; "ESP32 Dev Module" also works)
    - Tools > Port > select your ESP32's port
 3. Click the Upload button (the right arrow at the top).
 4. Watch the bottom of the window for "Connecting..." then "Uploading..."

@@ -6,7 +6,7 @@
 
 | Item | Notes |
 |------|-------|
-| ESP32-WROOM-32 DevKitC | Any V4 variant. Must have male or female headers for breadboard. |
+| ESP32-WROOM-32 (HiLetgo ESP32 ESP-32S) | 38-pin dev board. [Amazon link](https://www.amazon.com/dp/B0718T232Z). Must have male headers for breadboard. |
 
 ### Radio
 
@@ -57,7 +57,7 @@
 
 Most of these are available from:
 
-- Amazon (ESP32 DevKitC, CC1101 modules, breadboard kits)
+- Amazon (ESP32 boards, CC1101 modules, breadboard kits)
 - Adafruit or SparkFun (higher quality, documentation, faster shipping)
 - AliExpress / Banggood (cheapest, slower shipping)
 
@@ -65,11 +65,14 @@ A "ESP32 starter kit" on Amazon usually includes the ESP32, breadboard,
 jumpers, LEDs, resistors, and buttons in one package. You would only need
 to add the CC1101 module separately.
 
+The specific ESP32 board used in this project:
+HiLetgo ESP-WROOM-32 (ESP32 ESP-32S) — https://www.amazon.com/dp/B0718T232Z
+
 ## Important Notes
 
 - The CC1101 module is **3.3V only**. Do NOT connect it to 5V. The ESP32
   outputs 3.3V on its GPIO pins, so they are directly compatible.
-- The ESP32 DevKitC has a 3.3V pin on the header — use that to power the
+- The ESP32 has a 3.3V pin on the header — use that to power the
   CC1101, never the 5V pin.
 - Some USB cables are charge-only and will not let you program the board.
   Test your cable before starting.

@@ -2,7 +2,7 @@
  * Hack the Christmas Tree - Mission 1: Blink an LED
  *
  * Makes an LED blink on and off at a 1-second rate.
- * Uses GPIO2, which is the onboard LED on most ESP32 DevKitC boards.
+ * Uses GPIO2, which may have an onboard LED on some HiLetgo ESP32 boards.
  */
 
 int ledPin = 2;  // LED connected to GPIO2

@@ -14,7 +14,7 @@ on and off with each press — like a light switch.
 
 ## Equipment Needed
 
-- ESP32-WROOM-32 DevKitC
+- HiLetgo ESP-WROOM-32 (ESP32 ESP-32S) development board
 - USB cable
 - One LED and one 220/330 ohm resistor
 - One push button (tactile switch)

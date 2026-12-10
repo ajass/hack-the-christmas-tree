@@ -16,7 +16,7 @@ to reach a Christmas tree across the room.
 
 ## The Hardware
 
-- **ESP32-WROOM-32 DevKitC** — a microcontroller with built-in Wi-Fi
+- **HiLetgo ESP-WROOM-32 (ESP32 ESP-32S)** — a 38-pin ESP32 development board with built-in Wi-Fi ([Amazon](https://www.amazon.com/dp/B0718T232Z))
 - **CC1101 RF transceiver** with SMA antenna — sends and receives radio signals
 - **Original Christmas tree RF remote** (FCC ID: 2AISHYLM-M2, 433.92 MHz)
 - Breadboard, jumper wires, LEDs, resistors, and basic electronics supplies
