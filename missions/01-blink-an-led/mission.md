@@ -37,31 +37,51 @@ for reliable results, use the external LED below.
 
 ```mermaid
 flowchart LR
-    G2["ESP32<br/>G2 (GPIO2)"]
-    R["220Ω Resistor<br/>leg1 in col 4<br/>leg2 in col 5"]
-    LED["LED<br/>+ long leg in col 5<br/>− short leg in col 6"]
-    GND["ESP32<br/>GND"]
+    subgraph MCU ["ESP32 DevKit (HiLetgo ESP-WROOM-32)"]
+        direction TB
+        ESP_G2["G2 (GPIO2)"]
+        ESP_GND["GND"]
+    end
 
-    G2 -->|"jumper wire → col 4"| R
-    R -->|"col 4–5 internally"| LED
-    LED -->|"col 5–6 internally"| GND
+    subgraph BB ["Solderless Breadboard"]
+        direction TB
+        subgraph Rails ["Power Rails"]
+            BB_GND["(−) Blue Ground Rail"]
+        end
+        subgraph Rows ["Terminal Strips"]
+            BB_R10A["Row 10A"]
+            R1(["220Ω Resistor<br/>(Row 10B → Row 14B)"])
+            BB_R14A["Row 14A"]
+            LED1{{"LED<br/>Anode (+) Row 14C<br/>cathode (−) Row 15C"}}
+            BB_R15A["Row 15A"]
+        end
+    end
 
-    style G2 fill:#a5d6a7
-    style GND fill:#ef9a9a
-    style R fill:#fff59d
-    style LED fill:#ffeb3b,stroke:#f9a825,stroke-width:2px
+    %% Jumper Wires & Connections
+    ESP_G2 -- "Green | GPIO2" --> BB_R10A
+    BB_R10A --- R1
+    R1 --- BB_R14A
+    BB_R14A --- LED1
+    LED1 --- BB_R15A
+    BB_R15A -- "Black | GND" --- BB_GND
+    BB_GND -- "Black | Common GND" --- ESP_GND
+
+    %% Wire Color Styling (0-indexed by link order)
+    linkStyle 0 stroke:#388e3c,stroke-width:2px
+    linkStyle 5 stroke:#212121,stroke-width:2px
+    linkStyle 6 stroke:#212121,stroke-width:2px
 ```
 
 Breadboard placement (top half, all in same row group):
 
-| Component | Leg / Pin | Breadboard Column | Row |
-|-----------|-----------|-------------------|-----|
-| Jumper wire from ESP32 G2 | — | col 4 | row a |
-| 220Ω resistor | leg 1 | col 4 | row c |
-| 220Ω resistor | leg 2 | col 5 | row c |
-| LED | + long leg | col 5 | row d |
-| LED | − short leg | col 6 | row d |
-| Jumper wire from ESP32 GND | — | col 6 | row a |
+| Component | Leg / Pin | Column | Row |
+|-----------|-----------|--------|-----|
+| Jumper wire from ESP32 G2 | — | col 10 | row A |
+| 220Ω resistor | leg 1 | col 10 | row B |
+| 220Ω resistor | leg 2 | col 14 | row B |
+| LED | anode (+) | col 14 | row C |
+| LED | cathode (−) | col 15 | row C |
+| Jumper wire from ESP32 GND | — | col 15 | row A |
 
 Holes in the same column are connected internally. The center gap is not
 used — everything fits in the top half.

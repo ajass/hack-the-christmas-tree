@@ -26,24 +26,53 @@ on and off with each press — like a light switch.
 
 ```mermaid
 flowchart LR
-    subgraph LED_Circuit ["LED Circuit (same as Mission 1)"]
-        G2["G2"] -->|"wire → col 4"| R["220Ω<br/>col 4→5"]
-        R -->|"col 4–5"| LED["LED<br/>+ col 5, − col 6"]
-        LED -->|"col 5–6"| GND1["GND"]
+    subgraph MCU ["ESP32 DevKit (HiLetgo ESP-WROOM-32)"]
+        direction TB
+        ESP_G2["G2 (GPIO2)"]
+        ESP_G4["G4 (GPIO4)"]
+        ESP_GND["GND"]
     end
 
-    subgraph Button_Circuit ["Button Circuit (straddles center gap)"]
-        G4["G4"] -->|"wire → col 8 top"| BTN["Button<br/>top pins: col 8–9 row c<br/>bottom pins: col 8–9 row f"]
-        BTN -->|"press connects<br/>col 8 top → bottom"| GND2["GND"]
+    subgraph BB ["Solderless Breadboard"]
+        direction TB
+        subgraph Rails ["Power Rails"]
+            BB_GND["(−) Blue Ground Rail"]
+        end
+        subgraph Rows ["Terminal Strips"]
+            BB_R10A["Row 10A"]
+            R1(["220Ω Resistor<br/>(Row 10B → Row 14B)"])
+            BB_R14A["Row 14A"]
+            LED1{{"LED<br/>Anode (+) Row 14C<br/>cathode (−) Row 15C"}}
+            BB_R15A["Row 15A"]
+            BB_R20A["Row 20A"]
+            BTN1{{"Tactile Button<br/>Top: Row 20C / 22C<br/>Bottom: Row 20F / 22F<br/>(straddles center gap)"}}
+            BB_R20F["Row 20F"]
+        end
     end
 
-    style G2 fill:#a5d6a7
-    style GND1 fill:#ef9a9a
-    style G4 fill:#a5d6a7
-    style GND2 fill:#ef9a9a
-    style R fill:#fff59d
-    style LED fill:#ffeb3b,stroke:#f9a825,stroke-width:2px
-    style BTN fill:#ce93d8
+    %% LED Circuit
+    ESP_G2 -- "Green | GPIO2" --> BB_R10A
+    BB_R10A --- R1
+    R1 --- BB_R14A
+    BB_R14A --- LED1
+    LED1 --- BB_R15A
+    BB_R15A -- "Black | GND" --- BB_GND
+
+    %% Button Circuit
+    ESP_G4 -- "Green | GPIO4" --> BB_R20A
+    BB_R20A --- BTN1
+    BTN1 --- BB_R20F
+    BB_R20F -- "Black | GND" --- BB_GND
+
+    %% Common Ground
+    BB_GND -- "Black | Common GND" --- ESP_GND
+
+    %% Wire Color Styling (0-indexed by link order)
+    linkStyle 0 stroke:#388e3c,stroke-width:2px
+    linkStyle 5 stroke:#212121,stroke-width:2px
+    linkStyle 6 stroke:#388e3c,stroke-width:2px
+    linkStyle 9 stroke:#212121,stroke-width:2px
+    linkStyle 10 stroke:#212121,stroke-width:2px
 ```
 
 Breadboard placement:
@@ -51,19 +80,19 @@ Breadboard placement:
 | Component | Leg / Pin | Column | Row | Notes |
 |-----------|-----------|--------|-----|-------|
 | **LED circuit** | | | | |
-| Jumper wire from ESP32 G2 | — | col 4 | row a | |
-| 220Ω resistor | leg 1 | col 4 | row c | same column as G2 wire |
-| 220Ω resistor | leg 2 | col 5 | row c | |
-| LED | + long leg | col 5 | row d | same column as R leg 2 |
-| LED | − short leg | col 6 | row d | |
-| Jumper wire from ESP32 GND | — | col 6 | row a | same column as LED − |
+| Jumper wire from ESP32 G2 | — | col 10 | row A | |
+| 220Ω resistor | leg 1 | col 10 | row B | same column as G2 wire |
+| 220Ω resistor | leg 2 | col 14 | row B | |
+| LED | anode (+) | col 14 | row C | same column as R leg 2 |
+| LED | cathode (−) | col 15 | row C | |
+| Jumper wire from ESP32 GND | — | col 15 | row A | same column as LED cathode |
 | **Button circuit** | | | | |
-| Jumper wire from ESP32 G4 | — | col 8 | row a | top half |
-| Button | top-left pin | col 8 | row c | top half |
-| Button | top-right pin | col 9 | row c | top half (internally connected to top-left) |
-| Button | bottom-left pin | col 8 | row f | bottom half |
-| Button | bottom-right pin | col 9 | row f | bottom half (internally connected to bottom-left) |
-| Jumper wire from ESP32 GND | — | col 8 | row h | bottom half |
+| Jumper wire from ESP32 G4 | — | col 20 | row A | top half |
+| Button | top-left pin | col 20 | row C | top half |
+| Button | top-right pin | col 22 | row C | top half (internally connected to top-left) |
+| Button | bottom-left pin | col 20 | row F | bottom half |
+| Button | bottom-right pin | col 22 | row F | bottom half (internally connected to bottom-left) |
+| Jumper wire from ESP32 GND | — | col 20 | row H | bottom half |
 
 The button straddles the center gap. Top pins (row c) and bottom pins
 (row f) are in the same columns but separated by the gap. Pressing the
