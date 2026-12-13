@@ -14,7 +14,7 @@ on and off with each press — like a light switch.
 
 ## Equipment Needed
 
-- HiLetgo ESP-WROOM-32 (ESP32 ESP-32S) development board
+- ESP32-S3 N16R8 development board
 - USB cable
 - One LED and one 220/330 ohm resistor
 - One push button (tactile switch)
@@ -30,7 +30,7 @@ Your LED circuit from Mission 1 stays put. Just add the button:
 flowchart LR
     subgraph MCU ["ESP32"]
         direction TB
-        ESP_G4["G4 (GPIO4)"]
+        ESP_G5["G5 (GPIO5)"]
         ESP_GND["GND"]
     end
 
@@ -40,7 +40,7 @@ flowchart LR
         BB_GND["GND Rail (−)"]
     end
 
-    ESP_G4 -->|"green wire<br/>→ col 20 row A"| BTN1
+    ESP_G5 -->|"green wire<br/>→ col 20 row A"| BTN1
     BTN1 -->|"black wire<br/>col 20 row H → GND rail"| BB_GND
     BB_GND ---|"black wire"| ESP_GND
 
@@ -53,7 +53,7 @@ Breadboard placement (button only — LED circuit stays from Mission 1):
 
 | Component | Pin | Column | Row | Notes |
 |-----------|-----|--------|-----|-------|
-| Jumper wire from ESP32 G4 | — | col 20 | row A | top half |
+| Jumper wire from ESP32 G5 | — | col 20 | row A | top half |
 | Button | top-left | col 20 | row C | top half |
 | Button | top-right | col 22 | row C | internally paired with top-left |
 | Button | bottom-left | col 20 | row F | bottom half |
@@ -73,7 +73,7 @@ Full wiring details: [04-wiring-guide.md](../../04-wiring-guide.md)
 // Press the button to turn the LED on. Release to turn it off.
 
 int ledPin = 2;       // LED on GPIO2
-int buttonPin = 4;    // Button on GPIO4
+int buttonPin = 5;    // Button on GPIO5
 
 void setup() {
   pinMode(ledPin, OUTPUT);        // LED is an output
@@ -146,7 +146,7 @@ press again to turn off.
 // Press the button to toggle the LED on and off.
 
 int ledPin = 2;
-int buttonPin = 4;
+int buttonPin = 5;
 
 // We need a variable to remember if the LED is on or off.
 // In Scratch, this is like a variable you set with "set [variable] to [value]".
@@ -222,8 +222,8 @@ But software debouncing is easier and costs nothing.
 
 ## Hands-On Challenge
 
-1. **Two buttons, two LEDs:** Add a second button on GPIO27 and a second
-   LED on GPIO26. Make each button control its own LED.
+1. **Two buttons, two LEDs:** Add a second button on GPIO6 and a second
+   LED on GPIO7. Make each button control its own LED.
 2. **Different behaviors:** Make the button do something other than toggle.
    For example: each press makes the LED blink faster. You will need an
    `int` variable for the blink speed instead of a `bool`.
@@ -257,7 +257,7 @@ But software debouncing is easier and costs nothing.
 - Check button wiring. Tactile switches have 4 pins; opposite pairs are
   internally connected. If you wire to two pins on the same side, the
   button is always connected (or never connected).
-- Verify GPIO4 and GND connections.
+- Verify GPIO5 and GND connections.
 - Open Serial Monitor to see if `digitalRead` is changing at all.
 
 **LED toggles randomly / multiple toggles per press**

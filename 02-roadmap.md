@@ -1,77 +1,100 @@
-# Mission Roadmap
+# Project Roadmap
 
-The project is broken into short missions. Each one builds on the last and
-produces something you can see, touch, or show someone. Missions can be
-reordered or combined if it gets to an exciting result sooner.
+The project follows a phased approach: learn the basics, analyze the RF
+protocol, build the controller, and integrate with Home Assistant. Each
+phase builds on the last. The original remote is preserved throughout.
 
-## Phase 1: Make It Work (LED + Web)
+## Phase 1: Foundations (Learning + Setup)
 
-These missions get something happening fast, without any radio yet.
+Get the development environment working and prove the basic pipelines.
 
-| # | Mission | What You Build | Time | Key Concept |
-|---|---------|---------------|------|-------------|
-| 1 | **Blink an LED** | ESP32 blinks an LED | 20 min | Arduino setup, GPIO, loops |
-| 2 | **Button Controller** | Physical button controls an LED | 25 min | Digital input, conditions, events |
-| 3 | **Build a Website** | ESP32 hosts a webpage with buttons that control the LED | 35 min | Web server, HTML, HTTP requests |
+| Step | What You Build | Key Concept |
+|------|---------------|-------------|
+| Dev environment | arduino-cli + ESP32-S3 board package + libraries on Arch Linux | Toolchain, serial access |
+| Blink an LED | ESP32-S3 blinks an LED | GPIO, Arduino framework, flash/monitor cycle |
+| Button + LED | Physical button controls an LED | Digital input, INPUT_PULLUP, conditions |
+| Web server | ESP32-S3 hosts a webpage with buttons that control the LED | WebServer, HTML, HTTP |
 
-After Phase 1, the student has a phone-controllable LED. That is the same
-architecture the final Christmas tree controller uses -- just swapping the
-LED for a radio command.
+After Phase 1, the web pipeline is proven. The same architecture will
+control the tree — just swapping the LED for an RF command.
 
-## Phase 2: Meet the Radio (Receive)
+Kids' learning materials for these steps are in `learning/`.
 
-These missions connect the CC1101 and start listening to the real remote.
+## Phase 2: RF Analysis (Receive-Only)
 
-| # | Mission | What You Build | Time | Key Concept |
-|---|---------|---------------|------|-------------|
-| 4 | **Meet the Radio** | Connect CC1101, detect when the remote transmits | 30 min | SPI, RF basics, the CC1101 |
-| 5 | **Spy on the Signal** | Capture and view the remote's raw signal data | 35 min | Signal capture, serial monitor |
-| 6 | **Crack the Code** | Compare buttons, figure out the encoding | 35 min | Pattern matching, binary data |
+Connect the CC1101 and listen to the real remote. No transmission yet.
 
-After Phase 2, the student understands what the remote is saying.
+| Step | What You Build | Key Concept |
+|------|---------------|-------------|
+| RF detect | CC1101 initializes, detects when the remote transmits | SPI, CC1101 init, RadioLib |
+| RF capture | Capture and view the remote's raw signal data | Signal capture, serial output |
+| RF analyze | Compare buttons, identify modulation and encoding | Pattern matching, protocol analysis |
+| Frequency verify | Confirm the operating frequency by measurement | Frequency scanning, CC1101 config |
+
+After Phase 2, we understand what the remote is saying: frequency,
+modulation, encoding, packet structure, and supported commands.
 
 ## Phase 3: Take Control (Transmit)
 
-These missions reproduce the remote's signals and control the tree.
+Reproduce the remote's signals and control the tree.
 
-| # | Mission | What You Build | Time | Key Concept |
-|---|---------|---------------|------|-------------|
-| 7 | **Become the Remote** | CC1101 reproduces a captured command | 30 min | RF transmission, signal replay |
-| 8 | **Take Control** | Webpage buttons send RF commands to the tree | 40 min | Full pipeline: button to radio to tree |
+| Step | What You Build | Key Concept |
+|------|---------------|-------------|
+| RF transmit | CC1101 reproduces a captured command | RF transmission, signal replay |
+| Web + RF | Webpage buttons send RF commands to the tree | Full pipeline: button → web → radio → tree |
+| All commands | Map every remote function to the web interface | Protocol reverse-engineering |
 
-After Phase 3, the Christmas tree controller is working.
+After Phase 3, the Christmas tree controller is working from a browser.
 
-## Phase 4: Expand (Optional / Extra Credit)
+## Phase 4: Home Assistant Integration
 
-These missions are optional. Do them in any order, or skip them entirely.
+Connect to HA via MQTT and expose entities for control.
 
-| # | Mission | What You Build | Time | Key Concept |
-|---|---------|---------------|------|-------------|
-| 9 | **Scratch Bridge** (Extra Credit) | Use the Scratch IDE to control the real LED via the ESP32 web server | 30 min | HTTP APIs, CORS, Scratch extensions |
-| 10 | **Access Point Mode** | ESP32 creates its own Wi-Fi network | 25 min | AP mode, standalone operation |
-| 11 | **Add More Buttons** | Map every remote function to the webpage | 30 min | Protocol reverse-engineering |
-| 12 | **Status Dashboard** | Show device status and connection info | 25 min | Dynamic web content |
+| Step | What You Build | Key Concept |
+|------|---------------|-------------|
+| MQTT connect | ESP32-S3 connects to MQTT broker | PubSubClient, MQTT basics |
+| HA entities | Power, preset, mode entities discovered by HA | MQTT discovery, HA config |
+| Bidirectional | HA can control the tree, ESP reports status | MQTT subscribe/publish, state sync |
 
-Mission 9 (Scratch Bridge) can be done anytime after Mission 3. It requires
-installing TurboWarp Desktop on a home computer -- it will not work on a
-school laptop that does not allow custom software installation.
+After Phase 4, the tree is controllable from Home Assistant dashboards,
+automations, and scenes.
 
-## The Full Chain (What the Student Learns)
+## Phase 5: OTA and Polish
+
+Enable wireless firmware updates and finalize.
+
+| Step | What You Build | Key Concept |
+|------|---------------|-------------|
+| OTA updates | Push firmware over Wi-Fi without USB | ArduinoOTA, partition scheme |
+| Status dashboard | Device status, signal quality, connection info | Dynamic web content, diagnostics |
+| Enclosure | Optional 3D-printed case | Physical design |
+
+After Phase 5, the controller is a daily-driver device with wireless
+maintenance.
+
+## The Full Chain
 
 ```
-Phone browser
+Phone / HA Dashboard
     |
-    v  (HTTP request over Wi-Fi)
-ESP32 web server
+    v  (HTTP over Wi-Fi  or  MQTT over Wi-Fi)
+ESP32-S3
     |
-    v  (C++ function runs)
-CC1101 over SPI
-    |
-    v  (433.92 MHz radio signal)
+    +-- Web server (ESPAsyncWebServer)
+    +-- MQTT client (PubSubClient)
+    +-- RF radio (RadioLib → CC1101 over SPI)
+              |
+              v  (sub-GHz RF signal)
 Christmas tree receiver
     |
     v
-Lights on!
+Lights change
 ```
 
-The student should be able to explain every link in this chain by the end.
+## Safety Rules
+
+- Receive-only first. Verify the protocol before transmitting.
+- Do not assume 433.92 MHz until confirmed by measurement.
+- Use only supported frequencies and comply with RF regulations.
+- Preserve the original remote as a fallback.
+- Transmissions are periodic with enforced cooldowns.

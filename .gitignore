@@ -4,8 +4,13 @@ build/
 *.elf
 *.map
 
+# arduino-cli build directories
+*/build/
+
 # Arduino IDE preferences (local only)
 *.hex
+
+# Partition table CSV (generated per-project, keep tracked)
 
 # OS files
 .DS_Store

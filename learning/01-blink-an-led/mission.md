@@ -12,24 +12,23 @@ repeats forever. This is the "Hello World" of electronics.
 
 ## Equipment Needed
 
-- HiLetgo ESP-WROOM-32 (ESP32 ESP-32S) development board
-- USB cable (data-capable)
-- Computer with Arduino IDE installed
+- ESP32-S3 N16R8 development board
+- USB-C cable (data-capable, for the COM port)
+- Computer with arduino-cli installed
 - One LED (any color) and one 220 or 330 ohm resistor
 
 An external LED is recommended even if your board has an onboard LED,
-because the HiLetgo board's onboard LED (if present) is inconsistently
-wired across batches. Wire the external LED so you know exactly what
-you are controlling.
+because the ESP32-S3 DevKitC's onboard LED is an addressable RGB LED
+(WS2812 on GPIO48) that requires a special library. Wire the external
+LED to GPIO2 for simple on/off control.
 
 ## Wiring
 
-**Option A: Onboard LED (quick test only)**
+**Option A: Onboard LED (not recommended on S3)**
 
-Some HiLetgo ESP32 boards have a small LED connected to GPIO2, but this
-is inconsistent across batches. If you see a small LED on your board
-light up when you upload, it may be on GPIO2. You can test with it, but
-for reliable results, use the external LED below.
+The ESP32-S3 DevKitC has an addressable RGB LED (WS2812) on GPIO48,
+not a simple LED. It requires a NeoPixel library and is harder to use
+for this first mission. Use the external LED on GPIO2 instead.
 
 **Option B: External LED (recommended)**
 
@@ -89,7 +88,7 @@ Open Arduino IDE, create a new sketch, and type this in. Do not copy-paste
 // We write comments to explain what the code does.
 
 // We are using pin 2 for our LED.
-// On most ESP32 boards, pin 2 has a built-in LED.
+// We are using pin 2 for our LED (GPIO2 on the ESP32-S3).
 int ledPin = 2;
 
 // setup() runs ONE time when the board starts.
@@ -138,15 +137,15 @@ will tell you which line is missing it.
 
 ## Upload It
 
-1. Plug the ESP32 into your computer with the USB cable.
-2. In Arduino IDE:
-   - Tools > Board > ESP32 Arduino > "DOIT ESP32 DEVKIT V1"
-     (this is the standard board package entry for 38-pin ESP32 boards
-     like the HiLetgo; "ESP32 Dev Module" also works)
-   - Tools > Port > select your ESP32's port
-3. Click the Upload button (the right arrow at the top).
-4. Watch the bottom of the window for "Connecting..." then "Uploading..."
-5. When it says "Done uploading," your LED should start blinking.
+1. Plug the ESP32-S3 into your computer with a USB-C cable (COM port).
+2. Compile and upload from the command line:
+   ```
+   arduino-cli compile --fqbn esp32:esp32:esp32s3 blink.ino
+   arduino-cli upload --fqbn esp32:esp32:esp32s3 --port /dev/ttyUSB0 blink.ino
+   ```
+   Or use the compile.sh script: `./compile.sh /dev/ttyUSB0 learning/01-blink-an-led/blink.ino`
+3. Watch the serial output for upload progress.
+4. When it says "Done uploading," your LED should start blinking.
 
 ## Science Byte: GPIO and Digital Signals
 
@@ -186,7 +185,7 @@ Change the blink pattern. Try these:
 
 ### Before the Session
 
-- Install Arduino IDE and ESP32 board support (see [05-technical-notes.md](../../05-technical-notes.md))
+- Install arduino-cli and ESP32-S3 board support (see [05-dev-environment.md](../../05-dev-environment.md))
 - Test that the ESP32 shows up as a serial port when plugged in
 - Test that you can upload a blank sketch (just `void setup(){} void loop(){}`)
 - Have the ESP32 board package already installed — this is a large download
@@ -209,8 +208,8 @@ Change the blink pattern. Try these:
 **LED not blinking but upload succeeded**
 - Check the upload actually finished (look for "Done uploading" at the bottom)
 - If using an external LED, check the polarity (long leg = positive)
-- The onboard LED on some boards is on GPIO2, on others it's not
-  connected to any GPIO. Try GPIO25 if GPIO2 doesn't work.
+- The onboard RGB LED on the S3 DevKitC is a WS2812 on GPIO48, not a
+  simple LED. Use the external LED on GPIO2 for this mission.
 
 **Compilation errors**
 - "esp32.h not found": the board package isn't installed. Install it

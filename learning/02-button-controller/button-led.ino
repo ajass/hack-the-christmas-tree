@@ -1,15 +1,18 @@
 /*
- * Hack the Christmas Tree - Mission 2: Button Controller
+ * Hack the Christmas Tree - Learning Mission 2: Button Controller
  *
  * Version 1: Press and hold the button to light the LED.
  * Version 2: Press the button to toggle the LED on/off (light switch).
  *
- * Button: GPIO4 (with INPUT_PULLUP, pressed = LOW)
+ * Board: ESP32-S3 N16R8
+ * FQBN:  esp32:esp32:esp32s3
+ *
+ * Button: GPIO5 (with INPUT_PULLUP, pressed = LOW)
  * LED:    GPIO2
  */
 
 int ledPin = 2;
-int buttonPin = 4;
+int buttonPin = 5;  // GPIO5 on ESP32-S3
 
 // Toggle state variables
 bool ledOn = false;

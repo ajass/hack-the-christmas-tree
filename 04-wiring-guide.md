@@ -1,61 +1,67 @@
 # Wiring Guide
 
-This is the reference for all wiring in the project. Each mission
-introduces one new component. Wire them one at a time, adding to what
-you already have on the breadboard.
+This is the reference for all wiring in the project. Each section introduces
+one component. Wire them one at a time, adding to what you already have.
 
-## ESP32 Pin Reference (HiLetgo ESP-WROOM-32, 38-pin)
+## ESP32-S3 N16R8 Pin Reference
 
-The board has two header rows of 19 pins each. The silkscreen labels
-use a "G" prefix for GPIO pins (G18 = GPIO18, G23 = GPIO23, etc.).
+The ESP32-S3 has a different pinout from the original ESP32. The S3 uses
+a GPIO matrix, meaning most pins can be assigned to any function. The
+Arduino core defines default SPI pins that we use directly.
 
 ### Pins We Use
 
 | Silkscreen | GPIO | Used For |
-|-----------|------|----------|
+|------------|------|----------|
 | 3V3 | — | 3.3V power (for CC1101, NEVER 5V) |
 | GND | — | Ground |
-| G2 | GPIO2 | LED (M1-3) then CC1101 GDO0 (M4+) |
-| G4 | GPIO4 | Button input |
-| G5 | GPIO5 | VSPI CS/SS (CC1101) |
-| G18 | GPIO18 | VSPI SCK (CC1101) |
-| G19 | GPIO19 | VSPI MISO (CC1101) |
-| G23 | GPIO23 | VSPI MOSI (CC1101) |
-| G25 | GPIO25 | LED output (M4+, moved from GPIO2) |
+| GPIO2 | 2 | External LED (learning missions) |
+| GPIO4 | 4 | CC1101 GDO0 (interrupt / data line) |
+| GPIO5 | 5 | Button input |
+| GPIO10 | 10 | SPI CS/SS (CC1101) |
+| GPIO11 | 11 | SPI MOSI (CC1101) |
+| GPIO12 | 12 | SPI SCK (CC1101) |
+| GPIO13 | 13 | SPI MISO (CC1101) |
+| GPIO48 | 48 | Onboard WS2812 RGB LED (status) |
 
-Note: GPIO2 does double duty. It runs the LED in Missions 1-3, then
-becomes the CC1101 GDO0 interrupt line in Mission 4+. When you add
-the CC1101, move the LED wire from G2 to G25.
+### Pins to Avoid
 
-Note: The HiLetgo board may or may not have an onboard LED on GPIO2.
-Some batches have one, some don't. Wire an external LED to be safe.
+| GPIO | Reason |
+|------|--------|
+| 0 | Boot strapping (must be HIGH at boot) |
+| 3 | Boot strapping |
+| 19 | USB D- (native USB port) |
+| 20 | USB D+ (native USB port) |
+| 26-37 | Flash and PSRAM (octal SPI, permanently consumed on R8) |
+| 43 | UART0 TX (COM port serial console) |
+| 44 | UART0 RX (COM port serial console) |
+| 45 | Boot strapping (VDD_SPI voltage) |
+| 46 | Boot strapping |
 
 ---
 
 ## Component 1: LED + Resistor
 
-Used in: Missions 1, 3, 9 (on GPIO2), Mission 4+ (on GPIO25)
-
-![LED Wiring Diagram](assets/wiring-mission-01.svg)
+Used in: Learning missions (blink, button, web server)
 
 ```mermaid
 flowchart LR
-    subgraph MCU ["ESP32"]
+    subgraph MCU ["ESP32-S3"]
         direction TB
-        ESP_G2["G2 (GPIO2)"]
+        ESP_G2["GPIO2"]
         ESP_GND["GND"]
     end
 
     subgraph BB ["Breadboard"]
         direction TB
-        R1(["220Ω Resistor<br/>leg 1: col 10 row B<br/>leg 2: col 14 row B"])
-        LED1{{"LED<br/>+ anode: col 14 row C<br/>− cathode: col 15 row C"}}
+        R1(["220Ω Resistor"])
+        LED1{{"LED<br/>+ anode<br/>− cathode"}})
         BB_GND["GND Rail (−)"]
     end
 
-    ESP_G2 -->|"green wire<br/>→ col 10 row A"| R1
+    ESP_G2 -->|"green wire"| R1
     R1 --- LED1
-    LED1 -->|"black wire<br/>col 15 → GND rail"| BB_GND
+    LED1 -->|"black wire"| BB_GND
     BB_GND ---|"black wire"| ESP_GND
 
     linkStyle 0 stroke:#388e3c,stroke-width:2px
@@ -63,48 +69,39 @@ flowchart LR
     linkStyle 3 stroke:#212121,stroke-width:2px
 ```
 
-| Component | Leg / Pin | Column | Row |
-|-----------|-----------|--------|-----|
-| Jumper wire from ESP32 G2 | — | col 10 | row A |
-| 220Ω resistor | leg 1 | col 10 | row B |
-| 220Ω resistor | leg 2 | col 14 | row B |
-| LED | anode (+, long) | col 14 | row C |
-| LED | cathode (−, short) | col 15 | row C |
-| Jumper wire from ESP32 GND | — | col 15 | row A |
+| Component | Leg / Pin | Connection |
+|-----------|-----------|------------|
+| Jumper wire from ESP32 GPIO2 | — | To 220Ω resistor leg 1 |
+| 220Ω resistor | leg 2 | To LED anode (long leg) |
+| LED | cathode (short leg) | To GND |
+| Jumper wire from ESP32 GND | — | To GND rail |
 
-How it works: the GPIO pin sends electricity through the resistor,
-which limits the current so the LED doesn't burn out. The electricity
-flows through the LED and back to GND. Same-column holes are connected
-internally, so the wire in col 10 row A connects to the resistor leg
-in col 10 row B automatically.
-
-When you move to Mission 4, move the G2 wire to G25. Everything else
-stays the same.
+How it works: GPIO2 outputs 3.3V through the resistor, which limits
+current so the LED does not burn out. Current flows through the LED
+back to GND.
 
 ---
 
 ## Component 2: Button
 
-Used in: Mission 2+ (add this to your existing LED circuit)
-
-![Button Wiring Diagram](assets/wiring-mission-02.svg)
+Used in: Learning missions (add to existing LED circuit)
 
 ```mermaid
 flowchart LR
-    subgraph MCU ["ESP32"]
+    subgraph MCU ["ESP32-S3"]
         direction TB
-        ESP_G4["G4 (GPIO4)"]
+        ESP_G5["GPIO5"]
         ESP_GND["GND"]
     end
 
     subgraph BB ["Breadboard"]
         direction TB
-        BTN1{{"Tactile Button<br/>top pins: col 20/22 row C<br/>bottom pins: col 20/22 row F<br/>(straddles center gap)"}}
+        BTN1{{"Tactile Button<br/>(straddles center gap)"}})
         BB_GND["GND Rail (−)"]
     end
 
-    ESP_G4 -->|"green wire<br/>→ col 20 row A"| BTN1
-    BTN1 -->|"black wire<br/>col 20 row H → GND rail"| BB_GND
+    ESP_G5 -->|"green wire"| BTN1
+    BTN1 -->|"black wire"| BB_GND
     BB_GND ---|"black wire"| ESP_GND
 
     linkStyle 0 stroke:#388e3c,stroke-width:2px
@@ -112,39 +109,33 @@ flowchart LR
     linkStyle 2 stroke:#212121,stroke-width:2px
 ```
 
-| Component | Pin | Column | Row | Notes |
-|-----------|-----|--------|-----|-------|
-| Jumper wire from ESP32 G4 | — | col 20 | row A | top half |
-| Button | top-left | col 20 | row C | top half |
-| Button | top-right | col 22 | row C | internally paired with top-left |
-| Button | bottom-left | col 20 | row F | bottom half |
-| Button | bottom-right | col 22 | row F | internally paired with bottom-left |
-| Jumper wire from ESP32 GND | — | col 20 | row H | bottom half |
+| Component | Pin | Connection |
+|-----------|-----|------------|
+| Jumper wire from ESP32 GPIO5 | — | To button (top half) |
+| Button | opposite side | To GND rail |
+| Jumper wire from ESP32 GND | — | To GND rail |
 
-The button straddles the center gap. The top pins (row C) and bottom
-pins (row F) are in the same columns but separated by the gap. Pressing
-the button bridges the gap, connecting G4 to GND. With INPUT_PULLUP:
-not pressed = HIGH, pressed = LOW.
+The button straddles the breadboard center gap. Pressing it bridges
+GPIO5 to GND. With INPUT_PULLUP: not pressed = HIGH, pressed = LOW.
+No external pull-down resistor needed.
 
 ---
 
 ## Component 3: CC1101 RF Module
 
-Used in: Missions 4+ (add this when you reach the radio missions)
-
-![CC1101 Wiring Diagram](assets/wiring-cc1101.svg)
+Used in: RF analysis and production firmware
 
 ```mermaid
 flowchart LR
-    subgraph MCU ["ESP32"]
+    subgraph MCU ["ESP32-S3"]
         direction TB
         ESP_3V3["3V3"]
         ESP_GND["GND"]
-        ESP_G18["G18"]
-        ESP_G19["G19"]
-        ESP_G23["G23"]
-        ESP_G5["G5"]
-        ESP_G2["G2"]
+        ESP_G12["GPIO12 (SCK)"]
+        ESP_G13["GPIO13 (MISO)"]
+        ESP_G11["GPIO11 (MOSI)"]
+        ESP_G10["GPIO10 (CS)"]
+        ESP_G4["GPIO4 (GDO0)"]
     end
 
     subgraph Radio ["CC1101 RF Module"]
@@ -160,11 +151,11 @@ flowchart LR
 
     ESP_3V3 ---|"red · 3.3V"| CC_VCC
     ESP_GND ---|"black · GND"| CC_GND
-    ESP_G18 -->|"yellow · SCK"| CC_SCK
-    CC_MISO -->|"blue · MISO"| ESP_G19
-    ESP_G23 -->|"green · MOSI"| CC_MOSI
-    ESP_G5 -->|"green · CSN"| CC_CSN
-    ESP_G2 ---|"green · GDO0"| CC_GDO0
+    ESP_G12 -->|"yellow · SCK"| CC_SCK
+    CC_MISO -->|"blue · MISO"| ESP_G13
+    ESP_G11 -->|"green · MOSI"| CC_MOSI
+    ESP_G10 -->|"green · CSN"| CC_CSN
+    ESP_G4 ---|"green · GDO0"| CC_GDO0
 
     linkStyle 0 stroke:#d32f2f,stroke-width:2px
     linkStyle 1 stroke:#212121,stroke-width:2px
@@ -175,15 +166,15 @@ flowchart LR
     linkStyle 6 stroke:#388e3c,stroke-width:2px
 ```
 
-| CC1101 Pin | ESP32 Silkscreen | GPIO | Function | Wire Color |
-|------------|-----------------|------|----------|-----------|
-| VCC | 3V3 | — | Power (3.3V ONLY) | Red |
-| GND | GND | — | Ground | Black |
-| SCK | G18 | GPIO18 | SPI clock | Yellow |
-| MISO | G19 | GPIO19 | SPI data in | Blue |
-| MOSI | G23 | GPIO23 | SPI data out | Green |
-| CSN/SS | G5 | GPIO5 | Chip select | Green |
-| GDO0 | G2 | GPIO2 | Interrupt / data | Green |
+| CC1101 Pin | ESP32-S3 GPIO | Function | Wire Color |
+|------------|---------------|----------|-----------|
+| VCC | 3V3 | Power (3.3V ONLY) | Red |
+| GND | GND | Ground | Black |
+| SCK | GPIO12 | SPI clock | Yellow |
+| MISO | GPIO13 | SPI data in (ESP32 reads) | Blue |
+| MOSI | GPIO11 | SPI data out (ESP32 writes) | Green |
+| CSN/SS | GPIO10 | Chip select | Green |
+| GDO0 | GPIO4 | Interrupt / data line | Green |
 
 ### CC1101 Module Pin Layout
 
@@ -201,64 +192,55 @@ Most CC1101 modules with SMA antenna have 8 pins in a 2x4 layout:
 ```
 
 Pin order varies by manufacturer. ALWAYS check the markings on your
-specific module.
+specific module before wiring.
 
-### When You Add the CC1101 (Mission 4)
+### Key Difference from Original ESP32
 
-Move the LED wire from G2 to G25. This frees GPIO2 for the CC1101's
-GDO0 pin. In your code, change the LED pin from 2 to 25.
+The ESP32-S3 uses different default SPI pins than the original ESP32-WROOM-32:
+
+| Function | ESP32-WROOM-32 | ESP32-S3 |
+|----------|----------------|----------|
+| SCK | GPIO18 | GPIO12 |
+| MISO | GPIO19 | GPIO13 |
+| MOSI | GPIO23 | GPIO11 |
+| CS/SS | GPIO5 | GPIO10 |
+| GDO0 | GPIO2 | GPIO4 |
+
+If you are migrating code from the old ESP32, update all SPI pin references.
 
 ---
 
-## Full System (Mission 8)
+## Full System (Production Firmware)
 
-By Mission 8, everything is connected at once. Rather than one giant
-diagram, it is the sum of all three component diagrams above:
+By the production firmware, everything is connected at once:
 
-![Full System Wiring Diagram](assets/wiring-full-system.svg)
-
-```mermaid
-flowchart LR
-    subgraph MCU ["ESP32"]
-        direction TB
-        ESP["ESP32 DevKit"]
-    end
-
-    subgraph Radio ["CC1101"]
-        direction TB
-        CC["CC1101 RF Module<br/>7 wires (see above)"]
-    end
-
-    subgraph BB ["Breadboard"]
-        direction TB
-        LED["LED + 220Ω Resistor<br/>on GPIO25"]
-        BTN["Button<br/>on GPIO4"]
-    end
-
-    ESP -->|"SPI: SCK, MISO, MOSI, CSN<br/>+ VCC, GND, GDO0"| CC
-    ESP -->|"GPIO25 → resistor → LED"| LED
-    ESP -->|"GPIO4 → button → GND"| BTN
-
-    linkStyle 0 stroke:#388e3c,stroke-width:2px
-    linkStyle 1 stroke:#388e3c,stroke-width:2px
-    linkStyle 2 stroke:#388e3c,stroke-width:2px
-```
-
-For the detailed wiring of each connection, see the individual
-component diagrams above.
+| Component | ESP32-S3 GPIO | Function |
+|-----------|---------------|----------|
+| CC1101 SCK | GPIO12 | SPI clock |
+| CC1101 MISO | GPIO13 | SPI data in |
+| CC1101 MOSI | GPIO11 | SPI data out |
+| CC1101 CSN | GPIO10 | Chip select |
+| CC1101 GDO0 | GPIO4 | Interrupt / data |
+| CC1101 VCC | 3V3 | Power |
+| CC1101 GND | GND | Ground |
+| Status LED | GPIO48 | Onboard RGB (WS2812) |
+| Button (optional) | GPIO5 | Physical control |
 
 ---
 
 ## Common Wiring Mistakes
 
 1. **5V to CC1101** — will damage or destroy the module. Always use 3V3.
-2. **MISO and MOSI swapped** — the names are from the perspective of the
-   device, not the ESP32. MISO on the CC1101 goes to MISO on the ESP32
-   (GPIO19). MOSI on the CC1101 goes to MOSI on the ESP32 (GPIO23).
-3. **LED backwards** — the longer leg is positive (anode), the shorter
-   leg is negative (cathode). If it doesn't light, flip it.
-4. **Button across the breadboard gap** — tactile switches have 4 pins
-   that are internally paired. Place the switch straddling the center
-   channel so opposite pins are on opposite sides.
-5. **Charge-only USB cable** — if you can't upload code, try a different
-   cable. Many USB cables only carry power, not data.
+   The ESP32-S3 has both 3V3 and 5V/VBUS pins. Double-check which one you
+   connected to.
+2. **MISO and MOSI swapped** — MISO goes to MISO (GPIO13), MOSI goes to
+   MOSI (GPIO11). The names are from the perspective of the device.
+3. **Using GPIO26-37** — these are consumed by PSRAM on the N16R8. Using
+   them will cause crashes or flash/PSRAM corruption.
+4. **LED backwards** — the longer leg is positive (anode), the shorter
+   leg is negative (cathode). If it does not light, flip it.
+5. **Charge-only USB-C cable** — if you cannot upload code, try a
+   different cable. Many USB-C cables only carry power, not data.
+6. **Wrong USB-C port** — use the COM port for programming. The USB
+   port is for native USB development and will not work with the
+   USB-to-UART flasher.

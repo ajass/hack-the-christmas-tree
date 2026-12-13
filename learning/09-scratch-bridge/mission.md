@@ -24,7 +24,7 @@ for kids who want to try it at home.
 
 ## Equipment Needed
 
-- HiLetgo ESP-WROOM-32 (ESP32 ESP-32S) development board
+- ESP32-S3 N16R8 development board
 - USB cable
 - One LED and one 220/330 ohm resistor
 - Computer with Arduino IDE installed
@@ -99,10 +99,13 @@ this is fine. (In a real product, you would be more specific about who
 is allowed.)
 
 1. Change `ssid` and `password` to your Wi-Fi credentials
-2. Select Tools > Board > "DOIT ESP32 DEVKIT V1"
-3. Upload the code
-4. Open Serial Monitor (115200 baud)
-5. Write down the IP address — you need it for Scratch
+2. Compile and upload with arduino-cli:
+   ```
+   arduino-cli compile --fqbn esp32:esp32:esp32s3 web-led-cors.ino
+   arduino-cli upload --fqbn esp32:esp32:esp32s3 --port /dev/ttyUSB0 web-led-cors.ino
+   ```
+3. Open serial monitor (115200 baud)
+4. Write down the IP address — you need it for Scratch
 
 ## Step 2: Install TurboWarp Desktop
 

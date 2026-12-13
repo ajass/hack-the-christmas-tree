@@ -1,8 +1,16 @@
 /*
- * Hack the Christmas Tree - Mission 3: Build a Website
+ * Hack the Christmas Tree - Learning Mission 9: Scratch Bridge
  *
- * The ESP32 hosts a web server that serves a control page.
- * Buttons on the page turn an LED on and off via HTTP requests.
+ * Same as Mission 3's web server, but with CORS headers added so
+ * that Scratch/TurboWarp extensions can make requests to the ESP32-S3
+ * from a different origin.
+ *
+ * Upload this to the ESP32-S3, then use the Scratch extension
+ * (extension.js in this folder) in TurboWarp Desktop to control
+ * the LED from Scratch blocks.
+ *
+ * Board: ESP32-S3 N16R8
+ * FQBN:  esp32:esp32:esp32s3
  *
  * LED: GPIO2
  * Wi-Fi: Client mode (connects to your home network)
@@ -10,12 +18,6 @@
  * Before uploading:
  *   - Change ssid to your Wi-Fi network name
  *   - Change password to your Wi-Fi password
- *   - Keep the quotes around the name and password
- *
- * After uploading:
- *   - Open Serial Monitor at 115200 baud
- *   - Note the IP address that is printed
- *   - Open that IP in a web browser on the same Wi-Fi network
  */
 
 #include <WiFi.h>
@@ -30,7 +32,7 @@ WebServer server(80);
 
 int ledPin = 2;
 
-// --- HTML Page ---
+// --- HTML Page (same as Mission 3) ---
 const char HTML_PAGE[] PROGMEM = R"HTML(
 <!DOCTYPE html>
 <html>
@@ -67,23 +69,42 @@ const char HTML_PAGE[] PROGMEM = R"HTML(
 </html>
 )HTML";
 
+// --- Helper: Add CORS headers to every response ---
+// This allows Scratch/TurboWarp (running on your computer) to
+// send requests to the ESP32-S3 (on your Wi-Fi network).
+// Without CORS headers, the browser would block the request.
+void sendCORS() {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
+  server.sendHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  server.sendHeader("Access-Control-Allow-Headers", "Content-Type");
+}
+
 // --- URL Handlers ---
 void handleRoot() {
+  sendCORS();
   server.send(200, "text/html", HTML_PAGE);
 }
 
 void handleLedOn() {
+  sendCORS();
   digitalWrite(ledPin, HIGH);
-  Serial.println("LED ON via web");
+  Serial.println("LED ON (web/Scratch)");
   server.sendHeader("Location", "/");
   server.send(303);
 }
 
 void handleLedOff() {
+  sendCORS();
   digitalWrite(ledPin, LOW);
-  Serial.println("LED OFF via web");
+  Serial.println("LED OFF (web/Scratch)");
   server.sendHeader("Location", "/");
   server.send(303);
+}
+
+// Handle CORS preflight requests (browsers send these before fetch)
+void handleOptions() {
+  sendCORS();
+  server.send(204);  // No content — just the headers
 }
 
 // --- Setup ---
@@ -105,8 +126,13 @@ void setup() {
   server.on("/led/on", handleLedOn);
   server.on("/led/off", handleLedOff);
 
+  // CORS preflight handler for each path
+  server.on("/", HTTP_OPTIONS, handleOptions);
+  server.on("/led/on", HTTP_OPTIONS, handleOptions);
+  server.on("/led/off", HTTP_OPTIONS, handleOptions);
+
   server.begin();
-  Serial.println("Web server started!");
+  Serial.println("Web server started! Ready for Scratch.");
 }
 
 // --- Main Loop ---

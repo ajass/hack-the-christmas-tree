@@ -20,7 +20,7 @@ An ESP32 program that:
 
 ## Equipment Needed
 
-- HiLetgo ESP-WROOM-32 (ESP32 ESP-32S) development board
+- ESP32-S3 N16R8 development board
 - USB cable
 - One LED and one 220/330 ohm resistor
 - Your home Wi-Fi network name and password
@@ -254,15 +254,18 @@ server unresponsive.
 ## Upload and Run
 
 1. Change `ssid` and `password` to your Wi-Fi credentials
-2. In Arduino IDE, select Tools > Board > "DOIT ESP32 DEVKIT V1"
-3. Upload the code
-4. Open the Serial Monitor (Tools > Serial Monitor, set to 115200)
-5. Wait for it to say "Connected! IP address: 192.168.x.x"
-6. Write down that IP address
-7. On your phone (or computer), open a web browser
-8. Type `http://192.168.x.x` (whatever IP the Serial Monitor showed)
-9. You should see the Tree Controller page with ON and OFF buttons
-10. Tap ON - the LED turns on. Tap OFF - the LED turns off.
+2. Compile and upload with arduino-cli:
+   ```
+   arduino-cli compile --fqbn esp32:esp32:esp32s3 web-led.ino
+   arduino-cli upload --fqbn esp32:esp32:esp32s3 --port /dev/ttyUSB0 web-led.ino
+   ```
+3. Open the serial monitor (115200 baud)
+4. Wait for it to say "Connected! IP address: 192.168.x.x"
+5. Write down that IP address
+6. On your phone (or computer), open a web browser
+7. Type `http://192.168.x.x` (whatever IP the Serial Monitor showed)
+8. You should see the Tree Controller page with ON and OFF buttons
+9. Tap ON - the LED turns on. Tap OFF - the LED turns off.
 
 ## Science Byte: How the Internet Works (Simplified)
 
