@@ -1,9 +1,18 @@
 # Mission 1: Blink an LED
 
-## Mission and Objective
+**Mission:** Make the ESP32-S3 do something visible. Write your first
+program, upload it to real hardware, and see a light blink.
 
-Make the ESP32 do something visible. In 20 minutes, you will have a
-light blinking on and off — your first program running on real hardware.
+**After completing this mission, you will have:**
+- An LED that blinks on and off at a steady rate, running on the ESP32-S3
+- A working arduino-cli compile and upload workflow on your computer
+- Understanding of `setup()`, `loop()`, `pinMode()`, `digitalWrite()`, and `delay()`
+- The ability to change the blink speed by editing code
+
+**Time:** ~20 minutes
+**Prerequisites:** Development environment set up (see [05-dev-environment.md](../../05-dev-environment.md))
+
+---
 
 ## What We're Building
 

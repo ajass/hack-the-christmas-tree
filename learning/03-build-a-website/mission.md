@@ -1,14 +1,20 @@
 # Mission 3: Build a Website
 
-## Mission and Objective
+**Mission:** Turn the ESP32-S3 into a web server. Control the LED from
+a phone, tablet, or computer using a web browser. This is the mission
+where everything clicks.
 
-Turn the ESP32 into a web server. Control the LED from a phone, tablet,
-or computer using a web browser. In 35 minutes, you will have a real
-website running on a microcontroller.
+**After completing this mission, you will have:**
+- A web page hosted on the ESP32-S3, viewable from any device on your Wi-Fi
+- On/off buttons on the web page that control the real LED
+- Understanding of Wi-Fi connection, web servers, HTTP requests, and HTML
+- The same architecture the Christmas tree controller will use (just swap LED for radio)
+- Ability to modify the web page's appearance by editing HTML and CSS
 
-This is the mission where everything clicks. After this, you understand
-how the internet works at a basic level — and you are one step away from
-controlling the Christmas tree the same way.
+**Time:** ~35 minutes
+**Prerequisites:** Mission 2 (Button Controller), your Wi-Fi name and password
+
+---
 
 ## What We're Building
 

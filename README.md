@@ -1,5 +1,7 @@
 # Hack the Christmas Tree
 
+**New here? Start at [00-start-here.md](00-start-here.md).**
+
 A locally controlled Christmas tree RF controller built on ESP32-S3 + CC1101,
 integrated with Home Assistant. No cloud dependencies. The original remote is
 preserved as a fallback.
@@ -38,6 +40,7 @@ An ESP32-S3 development board paired with a CC1101 sub-GHz RF transceiver that:
 
 ```
 hack-the-christmas-tree/
+├── 00-start-here.md             Start here — project overview and step-by-step path
 ├── 01-hardware.md              ESP32-S3 N16R8 + CC1101 specs and pinout
 ├── 02-roadmap.md               Phase-based roadmap: learn → analyze → control → integrate
 ├── 03-architecture.md          System architecture: SPI, MQTT, HA, web, OTA

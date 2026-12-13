@@ -1,10 +1,19 @@
 # Mission 2: Button Controller
 
-## Mission and Objective
+**Mission:** Use a physical button to control an LED. Learn about digital
+inputs, conditions, and reading the state of a button.
 
-Use a physical button to control an LED. Learn about digital inputs,
-conditions (if/else), and how to read the state of a button. In 25
-minutes, you will press a button and a light responds.
+**After completing this mission, you will have:**
+- A button that controls an LED (press-and-hold mode and toggle mode)
+- Understanding of `digitalRead()`, `INPUT_PULLUP`, and why pressed = LOW
+- Understanding of `if`/`else` conditions and the `==` operator
+- A working toggle switch with debouncing
+- Ability to read debug messages in the serial monitor
+
+**Time:** ~25 minutes
+**Prerequisites:** Mission 1 (Blink an LED)
+
+---
 
 ## What We're Building
 

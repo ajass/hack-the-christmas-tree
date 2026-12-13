@@ -1,19 +1,25 @@
 # Mission 9: Scratch Bridge (Extra Credit)
 
-## Mission and Objective
+**Mission:** Use the Scratch IDE you already know from school to control
+a real LED on the ESP32-S3. Press a key in Scratch and a light turns on
+across the room.
 
-Use the Scratch IDE you already know from school to control a real LED.
-Press a key in Scratch and a light turns on on a circuit board across
-the room.
+**After completing this mission, you will have:**
+- A Scratch project that controls a real LED over Wi-Fi
+- Understanding of how Scratch can talk to external devices via HTTP
+- A custom Scratch extension with blocks for "turn LED on" and "turn LED off"
+- Understanding of CORS (why web servers need to allow external requests)
+- A genuine "show and tell" project for school (Scratch controlling real hardware)
 
-This is an extra-credit mission. It is optional and can be done anytime
-after Mission 3 (Build a Website). You do not need to complete this
+**Time:** ~30 minutes
+**Prerequisites:** Mission 3 (Build a Website), TurboWarp Desktop installed
+
+**Note:** This is an optional extra-credit mission. It requires installing
+TurboWarp Desktop on a home computer and will not work on a school laptop
+that does not allow custom software installation. You do not need this
 mission to continue to the radio missions.
 
-Note: This mission requires installing TurboWarp Desktop on a home
-computer. It will not work on a school laptop if the school does not
-allow installing custom software. That is fine — this is extra credit
-for kids who want to try it at home.
+---
 
 ## What We're Building
 
