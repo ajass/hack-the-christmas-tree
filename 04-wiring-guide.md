@@ -55,7 +55,7 @@ flowchart LR
     subgraph BB ["Breadboard"]
         direction TB
         R1(["220Ω Resistor"])
-        LED1{{"LED<br/>+ anode<br/>− cathode"}})
+        LED1{{"LED<br/>+ anode<br/>− cathode"}}
         BB_GND["GND Rail (−)"]
     end
 
@@ -96,7 +96,7 @@ flowchart LR
 
     subgraph BB ["Breadboard"]
         direction TB
-        BTN1{{"Tactile Button<br/>(straddles center gap)"}})
+        BTN1{{"Tactile Button<br/>(straddles center gap)"}}
         BB_GND["GND Rail (−)"]
     end
 
