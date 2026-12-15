@@ -237,13 +237,13 @@ flowchart LR
 | GDO0 | GPIO4 | Interrupt / data line | Green |
 | GDO2 | (not connected) | Optional TX complete | — |
 
-### CC1101 Module Pinout Diagram
+### CC1101 Module Pinout
 
 ![CC1101 Module Pinout](assets/cc1101-pinout.jpg)
 
-The module has 12 pins in a 2x6 layout. Pin 1 is at the bottom left
-when the antenna is oriented up (away from you). Pin numbering
-varies by manufacturer — always verify against the markings on your
+8 pins in a 2x4 layout. Pin 1 is at the bottom left when the
+antenna is oriented up (away from you). Pin numbering varies by
+manufacturer — always verify against the markings on your
 specific module and the pinout image above.
 
 ```
@@ -253,26 +253,12 @@ specific module and the pinout image above.
     │   │  CC1101 chip    │
     │   │                 │
     └───┴─────────────────┘
-    1    2    3    4    5    6       ← bottom row (pin 1 at bottom left)
-    7    8    9   10   11   12       ← top row
+    1    2    3    4          ← bottom row (pin 1 at bottom left)
+    5    6    7    8          ← top row
 ```
 
-Likely pin mapping (verify against the pinout image and your module):
-
-| Pin | Name | Function |
-|-----|-------|----------|
-| 1 | GND | Ground |
-| 2 | GND | Ground |
-| 3 | VDD/VCC | Power (1.8V to 3.6V) |
-| 4 | MOSI | SPI data in (CC1101 receives) |
-| 5 | SCK/CLK | SPI clock |
-| 6 | MISO | SPI data out (CC1101 sends) |
-| 7 | GDO2 | Optional (TX complete) |
-| 8 | GDO0 | Interrupt / data line |
-| 9 | CSN | SPI chip select |
-| 10 | GND | Ground |
-| 11 | RF | Antenna connection |
-| 12 | — | May be unused or GND |
+Verify the pin-name-to-number mapping against the pinout image and
+the silkscreen on your specific module before wiring.
 
 ### Key Difference from Original ESP32
 

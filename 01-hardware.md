@@ -78,13 +78,13 @@ in learning missions, wire an external LED + resistor to a regular GPIO.
 | Output power | Up to +10 dBm (~10 mW) |
 | Interface | SPI |
 | Operating voltage | 3.3V ONLY |
-| Pins | 12 pins: VCC/VDD, GND, SCK, MISO, MOSI, CSN, GDO0, GDO2, RF |
+| Pins | 8 pins: VCC, GND, SCK, MISO, MOSI, CSN/SS, GDO0, GDO2 |
 
 ### CC1101 Module Pin Layout
 
-The module has 12 pins in a 2x6 layout. Pin 1 is at the bottom
-left when the antenna is oriented up (away from you). See the pinout
-image above and [04-wiring-guide.md](04-wiring-guide.md) for the full
+8 pins in a 2x4 layout. Pin 1 is at the bottom left when
+the antenna is oriented up (away from you). See the pinout
+image and [04-wiring-guide.md](04-wiring-guide.md) for the full
 pin-to-GPIO wiring table. Pin numbering varies by manufacturer —
 always verify against the markings on your specific module.
 
