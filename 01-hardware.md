@@ -2,7 +2,13 @@
 
 ## ESP32-S3 N16R8 Development Board
 
-| Specification | Value |
+### Pinout Diagrams
+
+![ESP32-S3 Pinout (color-coded)](assets/esp32-s3-pinout-1.jpg)
+
+![ESP32-S3 Pinout (technical)](assets/esp32-s3-pinout-2.jpg)
+
+### Specifications
 |---------------|-------|
 | Chip | ESP32-S3 (Xtensa LX7 dual-core, 240 MHz) |
 | Flash | 16 MB (N16) |
