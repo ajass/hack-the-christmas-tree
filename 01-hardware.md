@@ -8,60 +8,43 @@
 
 ![ESP32-S3 Pinout (technical)](assets/esp32-s3-pinout-2.jpg)
 
-### Specifications
-|---------------|-------|
-| Chip | ESP32-S3 (Xtensa LX7 dual-core, 240 MHz) |
-| Flash | 16 MB (N16) |
-| PSRAM | 8 MB octal SPI (R8) |
+### Specs
+
+| What | Value |
+|------|-------|
+| Chip | ESP32-S3 dual-core, 240 MHz |
+| Flash | 16 MB |
+| PSRAM | 8 MB |
 | Wi-Fi | 2.4 GHz 802.11 b/g/n |
 | Bluetooth | BLE 5.0 (no Classic) |
-| USB | Native USB OTG (two USB-C ports) |
-| Antenna | External (U.FL/IPEX connector) |
-| COM port | USB-to-UART bridge (CP2102 or CH340) for programming and serial diagnostics |
-| USB port | Native ESP32-S3 USB for HID and USB device development |
+| USB | Two USB-C ports: COM (programming) and USB (native) |
+| Antenna | External U.FL/IPEX connector |
 
-### GPIO Availability (N16R8 specific)
+### Pins to Avoid
 
-The N16R8 variant uses octal SPI PSRAM, which permanently consumes:
+- GPIO26-37 — used by flash/PSRAM, not available
+- GPIO0, 3, 45, 46 — strapping pins (sampled at boot)
+- GPIO19, 20 — USB D-/D+ (if using native USB)
+- GPIO43, 44 — UART0 (used by COM port for serial)
 
-- **GPIO26-37** — flash and PSRAM data lines. These pins are NOT available.
-
-Strapping pins (avoid for peripherals — state is sampled at boot):
-
-- GPIO0 (must be HIGH for normal boot)
-- GPIO3
-- GPIO45 (selects VDD_SPI voltage)
-- GPIO46
-
-USB pins (avoid if using native USB):
-
-- GPIO19 (USB D-)
-- GPIO20 (USB D+)
-
-UART0 (used by COM port for serial console):
-
-- GPIO43 (U0TXD)
-- GPIO44 (U0RXD)
-
-### Safe GPIOs for Peripherals
+### Safe GPIOs for Projects
 
 GPIO1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 38, 39, 40, 41, 42, 47, 48
 
-### Default Arduino SPI Pins (FSPI / SPI2)
+### Default SPI Pins (for CC1101)
 
-| Function | GPIO | Notes |
-|----------|------|-------|
-| SCK | GPIO12 | Default, remappable via GPIO matrix |
-| MOSI | GPIO11 | Default, remappable |
-| MISO | GPIO13 | Default, remappable |
-| SS/CS | GPIO10 | Default, remappable |
+| Function | GPIO |
+|----------|------|
+| SCK | GPIO12 |
+| MOSI | GPIO11 |
+| MISO | GPIO13 |
+| CS/SS | GPIO10 |
 
 ### Onboard LED
 
-The ESP32-S3 DevKitC-1 has an addressable WS2812 RGB LED on GPIO48.
-This is not a simple on/off LED — it requires a NeoPixel/WS2812 driver
-library (e.g., Adafruit_NeoPixel or FastLED). For a simple status LED
-in learning missions, wire an external LED + resistor to a regular GPIO.
+The board has a WS2812 RGB LED on GPIO48. It needs a NeoPixel library
+(Adafruit_NeoPixel or FastLED). For simple on/off in learning missions,
+wire an external LED + resistor to a regular GPIO.
 
 ## CC1101 RF Transceiver Module
 
