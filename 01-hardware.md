@@ -65,6 +65,8 @@ in learning missions, wire an external LED + resistor to a regular GPIO.
 
 ## CC1101 RF Transceiver Module
 
+![CC1101 Module (dimensions: 34mm x 19mm x 5mm)](assets/cc1101-module.jpg)
+
 | Specification | Value |
 |---------------|-------|
 | Chip | Texas Instruments CC1101 |
