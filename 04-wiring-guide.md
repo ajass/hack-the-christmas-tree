@@ -228,31 +228,51 @@ flowchart LR
 
 | CC1101 Pin | ESP32-S3 GPIO | Function | Wire Color |
 |------------|---------------|----------|-----------|
-| VCC | 3V3 | Power (3.3V ONLY) | Red |
+| VCC/VDD | 3V3 | Power (3.3V ONLY) | Red |
 | GND | GND | Ground | Black |
-| SCK | GPIO12 | SPI clock | Yellow |
+| SCK/CLK | GPIO12 | SPI clock | Yellow |
 | MISO | GPIO13 | SPI data in (ESP32 reads) | Blue |
 | MOSI | GPIO11 | SPI data out (ESP32 writes) | Green |
 | CSN/SS | GPIO10 | Chip select | Green |
 | GDO0 | GPIO4 | Interrupt / data line | Green |
+| GDO2 | (not connected) | Optional TX complete | — |
 
-### CC1101 Module Pin Layout
+### CC1101 Module Pinout Diagram
 
-Most CC1101 modules with SMA antenna have 8 pins in a 2x4 layout:
+![CC1101 Module Pinout](assets/cc1101-pinout.jpg)
+
+The module has 12 pins in a 2x6 layout. Pin 1 is at the bottom left
+when the antenna is oriented up (away from you). Pin numbering
+varies by manufacturer — always verify against the markings on your
+specific module and the pinout image above.
 
 ```
     ┌─────────────────────┐
-    │   ─  SMA antenna    │
+    │   ─  SMA antenna    │  (up / away from you)
     │   │                 │
     │   │  CC1101 chip    │
     │   │                 │
     └───┴─────────────────┘
-    VCC  GND  MISO  MOSI
-    SCK  CSN  GDO0  GDO2
+    1    2    3    4    5    6       ← bottom row (pin 1 at bottom left)
+    7    8    9   10   11   12       ← top row
 ```
 
-Pin order varies by manufacturer. ALWAYS check the markings on your
-specific module before wiring.
+Likely pin mapping (verify against the pinout image and your module):
+
+| Pin | Name | Function |
+|-----|-------|----------|
+| 1 | GND | Ground |
+| 2 | GND | Ground |
+| 3 | VDD/VCC | Power (1.8V to 3.6V) |
+| 4 | MOSI | SPI data in (CC1101 receives) |
+| 5 | SCK/CLK | SPI clock |
+| 6 | MISO | SPI data out (CC1101 sends) |
+| 7 | GDO2 | Optional (TX complete) |
+| 8 | GDO0 | Interrupt / data line |
+| 9 | CSN | SPI chip select |
+| 10 | GND | Ground |
+| 11 | RF | Antenna connection |
+| 12 | — | May be unused or GND |
 
 ### Key Difference from Original ESP32
 
