@@ -6,7 +6,7 @@
 #
 # Defaults:
 #   port:   /dev/ttyUSB0
-#   sketch: firmware/01-rf-detect/rf-detect.ino
+#   sketch: learning/01-blink-an-led/blink.ino
 #
 # Board: ESP32-S3 N16R8
 # FQBN:  esp32:esp32:esp32s3
@@ -14,7 +14,7 @@
 FQBN="esp32:esp32:esp32s3"
 OPTS="FlashMode=qio,FlashSize=16M,PsramSize=8M,PartitionScheme=default"
 PORT="${1:-/dev/ttyUSB0}"
-SKETCH="${2:-firmware/01-rf-detect/rf-detect.ino}"
+SKETCH="${2:-learning/01-blink-an-led/blink.ino}"
 
 echo "Compiling: $SKETCH"
 echo "Board:     $FQBN ($OPTS)"

@@ -134,9 +134,6 @@ replacement.
 | arduino-cli | Compile and flash firmware from command line | `pacman -S arduino-cli` |
 | esptool | Low-level ESP32 flash tool (fallback) | `pacman -S esptool` |
 | RadioLib | CC1101 RF library (Arduino Library Manager) | `arduino-cli lib install RadioLib` |
-| PubSubClient | MQTT client library | `arduino-cli lib install PubSubClient` |
-| ESPAsyncWebServer | Async web server for ESP32 | Install from GitHub (see dev-environment.md) |
-| ArduinoOTA | Over-the-air firmware updates | Bundled with ESP32 Arduino core |
 
 ## Important Notes
 

@@ -18,27 +18,16 @@ error messages for bootloader/connectivity problems.
 
 ## Step 2: Configure User Serial Access
 
-The ESP32-S3's COM port enumerates as a serial device. Your user needs
-read/write access.
-
-Create a udev rule:
+Serial ports on Arch Linux (`/dev/ttyUSB*`, `/dev/ttyACM*`) are owned by
+the `uucp` group. Add your user to that group:
 
 ```bash
-sudo tee /etc/udev/rules.d/01-ttyusb.rules << 'EOF'
-ACTION!="remove", SUBSYSTEMS=="usb-serial", TAG+="uaccess"
-ACTION!="remove", SUBSYSTEMS=="tty", TAG+="uaccess"
-EOF
+sudo gpasswd -a $USER uucp
 ```
 
-This grants the active user access to serial devices without needing
-to add yourself to a group or chmod the device every time.
-
-Reload udev:
-
-```bash
-sudo udevadm control --reload-rules
-sudo udevadm trigger
-```
+Log out and log back in for the change to take effect. After that,
+`arduino-cli upload` and the Arduino IDE can access the serial port
+without sudo.
 
 ## Step 3: Add ESP32 Board Support
 
@@ -71,25 +60,17 @@ The typical compile command is:
 arduino-cli compile \
   --fqbn esp32:esp32:esp32s3 \
   --board-options "FlashMode=qio,FlashSize=16M,PsramSize=8M,PartitionScheme=default" \
-  firmware/01-rf-detect/rf-detect.ino
+  learning/01-blink-an-led/blink.ino
 ```
 
 ## Step 5: Install Libraries
 
 ```bash
 arduino-cli lib install RadioLib
-arduino-cli lib install PubSubClient
 ```
 
-For ESPAsyncWebServer (not in the Library Manager):
-
-```bash
-cd ~/Arduino/libraries
-git clone https://github.com/me-no-dev/ESPAsyncWebServer.git
-git clone https://github.com/me-no-dev/AsyncTCP.git
-```
-
-ArduinoOTA is bundled with the ESP32 Arduino core — no separate install needed.
+RadioLib is needed from the RF missions (Mission 5) onward. Missions 1-4
+use only libraries bundled with the ESP32 Arduino core.
 
 ## Step 6: Detect the Board
 
@@ -122,7 +103,7 @@ arduino-cli upload \
   --fqbn esp32:esp32:esp32s3 \
   --port /dev/ttyUSB0 \
   --board-options "FlashMode=qio,FlashSize=16M,PsramSize=8M,PartitionScheme=default" \
-  firmware/01-rf-detect/rf-detect.ino
+  learning/01-blink-an-led/blink.ino
 ```
 
 ### Bootloader Mode
@@ -170,7 +151,7 @@ Create a `compile.sh` script in the project root to standardize builds:
 FQBN="esp32:esp32:esp32s3"
 OPTS="FlashMode=qio,FlashSize=16M,PsramSize=8M,PartitionScheme=default"
 PORT="${1:-/dev/ttyUSB0}"
-SKETCH="${2:-firmware/01-rf-detect/rf-detect.ino}"
+SKETCH="${2:-learning/01-blink-an-led/blink.ino}"
 
 arduino-cli compile --fqbn "$FQBN" --board-options "$OPTS" "$SKETCH" && \
 arduino-cli upload --fqbn "$FQBN" --port "$PORT" --board-options "$OPTS" "$SKETCH"
@@ -181,13 +162,12 @@ arduino-cli upload --fqbn "$FQBN" --port "$PORT" --board-options "$OPTS" "$SKETC
 The Hermes agent can handle the full development cycle:
 
 1. **Detect**: `arduino-cli board list` to find the connected ESP32-S3
-2. **Develop**: Write/modify firmware source files
+2. **Develop**: Write/modify sketch source files
 3. **Compile**: `arduino-cli compile` to check for errors
 4. **Flash**: `arduino-cli upload` over USB
 5. **Monitor**: `arduino-cli monitor` to read serial diagnostics
 6. **Troubleshoot**: Read error output, adjust code, recompile, reflash
-7. **OTA**: Once WiFi is configured, push updates wirelessly
-8. **Verify**: Confirm firmware behavior through serial output and HA entity state
+7. **Verify**: Confirm sketch behavior through serial output
 
 ## References
 

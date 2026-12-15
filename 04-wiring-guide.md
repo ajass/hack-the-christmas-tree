@@ -86,6 +86,54 @@ back to GND.
 
 Used in: Learning missions (add to existing LED circuit)
 
+### How a Tactile Switch Works
+
+A standard 4-pin tactile switch looks like this from the top:
+
+```
+     pin A ──┐    ┌── pin B
+             │    │
+         ┌───┴────┴───┐
+         │   SWITCH    │
+         └───┬────┬───┘
+             │    │
+     pin C ──┘    └── pin D
+```
+
+The 4 pins are internally paired: **A is connected to B** (same side,
+top), and **C is connected to D** (same side, bottom). When you press
+the button, A connects to C (and B connects to D).
+
+This means you only need to wire to **one pin on each side** — the other
+pin on the same side is electrically identical. Wiring to two pins on
+the same side does nothing (they are already connected).
+
+### Placing the Button on the Breadboard
+
+Place the button **straddling the center gap** of the breadboard. The
+center gap is the trench that runs down the middle. Pins on the top
+half and pins on the bottom half are NOT connected until you press the
+button.
+
+```
+           center gap (trench)
+                ↓
+   row A  ·  ·  ·  │  ·  ·  ·
+   row B  ·  ·  ·  │  ·  ·  ·
+   row C  · [A] [B] │  ·  ·  ·   ← top pins (left side of gap)
+   ════════════════╪═══════════
+   row F  · [C] [D] │  ·  ·  ·   ← bottom pins (right side of gap)
+   row G  ·  ·  ·  │  ·  ·  ·
+   row H  ·  ·  ·  │  ·  ·  ·
+                ↑
+           column 20  column 22
+```
+
+Pin A goes in column 20 row C (top half). Pin C goes in column 20 row F
+(bottom half). They are in the same column but separated by the gap.
+
+### Wiring
+
 ```mermaid
 flowchart LR
     subgraph MCU ["ESP32-S3"]
@@ -96,12 +144,12 @@ flowchart LR
 
     subgraph BB ["Breadboard"]
         direction TB
-        BTN1{{"Tactile Button<br/>(straddles center gap)"}}
+        BTN1{{"Tactile Button<br/>straddles center gap<br/>col 20 row C → col 20 row F"}}
         BB_GND["GND Rail (−)"]
     end
 
-    ESP_G5 -->|"green wire"| BTN1
-    BTN1 -->|"black wire"| BB_GND
+    ESP_G5 -->|"green wire<br/>→ col 20 row A"| BTN1
+    BTN1 -->|"black wire<br/>col 20 row H → GND rail"| BB_GND
     BB_GND ---|"black wire"| ESP_GND
 
     linkStyle 0 stroke:#388e3c,stroke-width:2px
@@ -109,21 +157,33 @@ flowchart LR
     linkStyle 2 stroke:#212121,stroke-width:2px
 ```
 
-| Component | Pin | Connection |
-|-----------|-----|------------|
-| Jumper wire from ESP32 GPIO5 | — | To button (top half) |
-| Button | opposite side | To GND rail |
-| Jumper wire from ESP32 GND | — | To GND rail |
+| Step | What to Connect | Where |
+|------|-----------------|-------|
+| 1 | Green jumper wire: ESP32 GPIO5 → breadboard | col 20, row A (top half) |
+| 2 | Place button straddling the center gap | pins A and B in row C (top), pins C and D in row F (bottom) |
+| 3 | Black jumper wire: breadboard → ESP32 GND | col 20, row H (bottom half, to GND rail) |
+| 4 | Black jumper wire: GND rail → ESP32 GND | Any GND pin on the ESP32 |
 
-The button straddles the breadboard center gap. Pressing it bridges
-GPIO5 to GND. With INPUT_PULLUP: not pressed = HIGH, pressed = LOW.
-No external pull-down resistor needed.
+You only wire to one pin on each side of the button (col 20). The other
+column (22) is electrically connected internally — no wire needed there.
+
+### How It Works
+
+When the button is NOT pressed: GPIO5 is pulled HIGH (3.3V) by the
+ESP32's internal pull-up resistor. The pin reads HIGH.
+
+When the button IS pressed: the switch bridges col 20 top to col 20
+bottom, connecting GPIO5 to GND. The pin reads LOW.
+
+So: **not pressed = HIGH, pressed = LOW.** This feels backwards, but
+it means you do not need an external resistor — the ESP32 provides one
+internally via `INPUT_PULLUP`.
 
 ---
 
 ## Component 3: CC1101 RF Module
 
-Used in: RF analysis and production firmware
+Used in: RF analysis and learning missions (Phase 2 onward)
 
 ```mermaid
 flowchart LR
@@ -210,9 +270,9 @@ If you are migrating code from the old ESP32, update all SPI pin references.
 
 ---
 
-## Full System (Production Firmware)
+## Full System
 
-By the production firmware, everything is connected at once:
+By Mission 8, everything is connected at once:
 
 | Component | ESP32-S3 GPIO | Function |
 |-----------|---------------|----------|

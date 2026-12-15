@@ -135,7 +135,7 @@ Once the protocol is characterized:
 4. Verify timing matches (some receivers are sensitive to pulse timing)
 
 Only after all commands are verified should transmission become part
-of the production firmware.
+of the learning project.
 
 ## Tools and References
 
