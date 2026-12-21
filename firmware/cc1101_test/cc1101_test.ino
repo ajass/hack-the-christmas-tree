@@ -1,15 +1,14 @@
 /*
- * Test A: No RadioLib — just serial print
- * Upload this FIRST. If it prints, serial works and RadioLib is the problem.
- * If it doesn't print, the issue is serial/USB setup.
+ * Test A: No RadioLib — repeated serial print
+ * Prints "tick" every second like the old LED sketch.
+ * If this works, serial is fine and we can add RadioLib back.
  */
 
 void setup() {
   Serial.begin(115200);
-  delay(3000);
-  Serial.println("Test A: Serial works without RadioLib.");
 }
 
 void loop() {
-  delay(10000);
+  Serial.println("tick");
+  delay(1000);
 }
