@@ -1,9 +1,18 @@
 /*
- * CC1101 Diagnostic Scanner
+ * CC1101 OOK Signal Capture — 433.92 MHz
  *
- * Reads multiple CC1101 status registers to diagnose RX behavior.
- * Prints RSSI, MARCSTATE, PKTSTATUS (carrier sense + GDO0 state).
- * Sends SRX strobe directly to force RX mode.
+ * Confirmed: remote transmits on 433.92 MHz (RSSI spikes to -45 dBm).
+ * This sketch captures the OOK pulse timing by reading the carrier
+ * sense (CS) bit from PKTSTATUS at high speed.
+ *
+ * When a signal is detected (RSSI above threshold), it records the
+ * on/off timing of the carrier to capture the remote's protocol.
+ *
+ * Usage:
+ *   1. Upload sketch
+ *   2. Open serial monitor at 115200
+ *   3. Press a button on the remote ONCE
+ *   4. The timing pattern prints automatically
  */
 
 #include <RadioLib.h>
@@ -17,11 +26,10 @@
 
 SPIClass spi(FSPI);
 CC1101 radio = new Module(CS_PIN, GDO0_PIN, MISO_PIN, SCK_PIN, spi,
-                          SPISettings(2000000, MSBFIRST, SPI_MODE0));
+                          SPISettings(4000000, MSBFIRST, SPI_MODE0));
 
-// CC1101 strobe command
 void cc1101Strobe(uint8_t cmd) {
-  spi.beginTransaction(SPISettings(2000000, MSBFIRST, SPI_MODE0));
+  spi.beginTransaction(SPISettings(4000000, MSBFIRST, SPI_MODE0));
   digitalWrite(CS_PIN, LOW);
   spi.transfer(cmd);
   digitalWrite(CS_PIN, HIGH);
@@ -29,7 +37,7 @@ void cc1101Strobe(uint8_t cmd) {
 }
 
 void cc1101WriteReg(uint8_t addr, uint8_t value) {
-  spi.beginTransaction(SPISettings(2000000, MSBFIRST, SPI_MODE0));
+  spi.beginTransaction(SPISettings(4000000, MSBFIRST, SPI_MODE0));
   digitalWrite(CS_PIN, LOW);
   spi.transfer(addr);
   spi.transfer(value);
@@ -38,23 +46,13 @@ void cc1101WriteReg(uint8_t addr, uint8_t value) {
 }
 
 uint8_t cc1101ReadStatusReg(uint8_t addr) {
-  spi.beginTransaction(SPISettings(2000000, MSBFIRST, SPI_MODE0));
+  spi.beginTransaction(SPISettings(4000000, MSBFIRST, SPI_MODE0));
   digitalWrite(CS_PIN, LOW);
   spi.transfer(addr | 0xC0);
   uint8_t val = spi.transfer(0x00);
   digitalWrite(CS_PIN, HIGH);
   spi.endTransaction();
   return val;
-}
-
-// Read the chip status byte (returned on any SPI transfer)
-uint8_t cc1101ReadChipStatus() {
-  spi.beginTransaction(SPISettings(2000000, MSBFIRST, SPI_MODE0));
-  digitalWrite(CS_PIN, LOW);
-  uint8_t status = spi.transfer(0x00);  // NOP
-  digitalWrite(CS_PIN, HIGH);
-  spi.endTransaction();
-  return status;
 }
 
 float rawToDbm(uint8_t raw) {
@@ -67,13 +65,24 @@ float rawToDbm(uint8_t raw) {
   return (float)rssi;
 }
 
+// OOK capture state
+#define MAX_PULSES 200
+uint16_t pulses[MAX_PULSES];  // pulse durations in microseconds
+int pulseCount = 0;
+bool capturing = false;
+bool lastCS = false;
+unsigned long lastChange = 0;
+
+// RSSI threshold for signal detection
+#define RSSI_THRESHOLD -60  // dBm — above this = signal present
+
 void setup() {
   Serial.begin(115200);
   delay(3000);
 
   Serial.println();
-  Serial.println("CC1101 Diagnostic Scanner");
-  Serial.println("==========================");
+  Serial.println("CC1101 OOK Signal Capture — 433.92 MHz");
+  Serial.println("=========================================");
   Serial.println();
 
   spi.begin(SCK_PIN, MISO_PIN, MOSI_PIN, CS_PIN);
@@ -81,7 +90,6 @@ void setup() {
   pinMode(CS_PIN, OUTPUT);
   digitalWrite(CS_PIN, HIGH);
 
-  // Initialize CC1101 at 433.92 MHz
   ConfigFSK_t config;
   config.frequency = 433920000;
 
@@ -95,39 +103,28 @@ void setup() {
   }
   Serial.println("OK");
 
-  // Enable OOK
   radio.setOOK(true);
 
-  // Set GDO0 to asynchronous serial data output (raw OOK)
-  cc1101WriteReg(0x02, 0x01);
+  // Set GDO0 to carrier sense output (0x0D)
+  cc1101WriteReg(0x02, 0x0D);
 
-  // Read chip status to see current state
-  uint8_t chipStatus = cc1101ReadChipStatus();
-  Serial.print("Chip status: 0x");
-  Serial.println(chipStatus, HEX);
-
-  // Force RX mode with SRX strobe (0x34)
-  Serial.println("Sending SRX strobe...");
-  cc1101Strobe(0x34);
+  // Enter RX mode
+  cc1101Strobe(0x34);  // SRX
   delay(10);
 
-  // Read MARCSTATE to confirm we're in RX
-  uint8_t marcState = cc1101ReadStatusReg(0x35);
+  // Verify RX mode
+  uint8_t marcState = cc1101ReadStatusReg(0x35) & 0x1F;
   Serial.print("MARCSTATE: 0x");
   Serial.print(marcState, HEX);
-  Serial.print(" (");
-  Serial.print(marcState & 0x1F);
-  Serial.println(")");
-  // MARCSTATE 0x0D = RX, 0x01 = IDLE, 0x13 = RX_OVERFLOW
-  if ((marcState & 0x1F) == 0x0D) {
-    Serial.println("Radio is in RX mode.");
+  if (marcState == 0x0D) {
+    Serial.println(" (RX)");
   } else {
-    Serial.println("WARNING: Radio NOT in RX mode!");
+    Serial.println(" (NOT RX!)");
   }
 
   Serial.println();
-  Serial.println("Listening on 433.92 MHz. Press remote buttons.");
-  Serial.println("Output: RSSI dBm | CS(carrier sense) | GDO0 | PKTSTATUS");
+  Serial.println("Ready. Press a button on the remote.");
+  Serial.println("Signal will be captured automatically.");
   Serial.println();
 }
 
@@ -136,36 +133,88 @@ void loop() {
   uint8_t rssiRaw = cc1101ReadStatusReg(0x34);
   float rssi = rawToDbm(rssiRaw);
 
-  // Read PKTSTATUS (0x38): bit7=GDO0, bit6=CS(carrier sense)
+  // Read PKTSTATUS for carrier sense bit
   uint8_t pktStatus = cc1101ReadStatusReg(0x38);
-  bool carrierSense = (pktStatus & 0x40) != 0;
-  bool gdo0State = (pktStatus & 0x80) != 0;
+  bool cs = (pktStatus & 0x40) != 0;
 
-  // Read GDO0 pin directly
-  int gdo0Pin = digitalRead(GDO0_PIN);
+  // Detect signal: RSSI above threshold
+  bool signalPresent = (rssi > RSSI_THRESHOLD);
 
-  // Read MARCSTATE
-  uint8_t marcState = cc1101ReadStatusReg(0x35) & 0x1F;
-
-  // Print diagnostic line
-  Serial.print("RSSI:");
-  Serial.print(rssi, 0);
-  Serial.print("dBm | CS:");
-  Serial.print(carrierSense ? "1" : "0");
-  Serial.print(" | GDO0pin:");
-  Serial.print(gdo0Pin);
-  Serial.print(" | GDO0reg:");
-  Serial.print(gdo0State ? "1" : "0");
-  Serial.print(" | PKT:0x");
-  Serial.print(pktStatus, HEX);
-  Serial.print(" | MARC:0x");
-  Serial.print(marcState, HEX);
-
-  if (carrierSense) {
-    Serial.print(" <<< CARRIER SENSE");
+  if (signalPresent && !capturing) {
+    // Start capturing
+    capturing = true;
+    pulseCount = 0;
+    lastCS = cs;
+    lastChange = micros();
+    Serial.println(">>> SIGNAL DETECTED — capturing pulses...");
+    Serial.print("RSSI: ");
+    Serial.print(rssi, 0);
+    Serial.println(" dBm");
   }
 
-  Serial.println();
+  if (capturing) {
+    // Record CS transitions with timing
+    if (cs != lastCS) {
+      unsigned long now = micros();
+      unsigned long duration = now - lastChange;
 
-  delay(100);
+      if (pulseCount < MAX_PULSES) {
+        pulses[pulseCount] = (uint16_t)(duration / 10);  // store in 10us units
+        pulseCount++;
+      }
+
+      lastCS = cs;
+      lastChange = now;
+    }
+
+    // End capture if: buffer full, or signal gone for >200ms
+    if (pulseCount >= MAX_PULSES || (!signalPresent && (micros() - lastChange > 200000))) {
+      // Print captured pulses
+      Serial.println();
+      Serial.print("Captured ");
+      Serial.print(pulseCount);
+      Serial.println(" pulses:");
+      Serial.println();
+      Serial.println("Pulse  | Duration(us) | State");
+      Serial.println("-------+-------------+------");
+
+      unsigned long total = 0;
+      for (int i = 0; i < pulseCount; i++) {
+        unsigned long dur = pulses[i] * 10;
+        Serial.print(i);
+        Serial.print("      | ");
+        Serial.print(dur);
+        Serial.print("        | ");
+        Serial.println((i % 2 == 0) ? "ON" : "OFF");
+        total += dur;
+      }
+
+      Serial.println();
+      Serial.print("Total duration: ");
+      Serial.print(total / 1000);
+      Serial.println(" ms");
+      Serial.println();
+      Serial.println("Ready for next capture. Press a button.");
+      Serial.println();
+
+      capturing = false;
+      pulseCount = 0;
+    }
+  }
+
+  // Print idle status every second
+  static unsigned long lastPrint = 0;
+  if (!capturing && millis() - lastPrint > 1000) {
+    Serial.print("Idle | RSSI: ");
+    Serial.print(rssi, 0);
+    Serial.println(" dBm");
+    lastPrint = millis();
+  }
+
+  // Fast poll when signal might be present
+  if (capturing) {
+    delayMicroseconds(100);
+  } else {
+    delay(10);
+  }
 }
