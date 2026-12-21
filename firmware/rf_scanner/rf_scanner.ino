@@ -1,18 +1,15 @@
 /*
  * CC1101 OOK Signal Capture — 433.92 MHz
  *
- * Confirmed: remote transmits on 433.92 MHz (RSSI spikes to -45 dBm).
- * This sketch captures the OOK pulse timing by reading the carrier
- * sense (CS) bit from PKTSTATUS at high speed.
- *
- * When a signal is detected (RSSI above threshold), it records the
- * on/off timing of the carrier to capture the remote's protocol.
+ * Confirmed: remote transmits on 433.92 MHz (RSSI -45 dBm).
+ * Configures CC1101 for asynchronous serial mode so GDO0 outputs
+ * raw OOK demodulated data. Uses interrupt to capture pulse timing.
  *
  * Usage:
  *   1. Upload sketch
  *   2. Open serial monitor at 115200
  *   3. Press a button on the remote ONCE
- *   4. The timing pattern prints automatically
+ *   4. Pulse timing prints automatically
  */
 
 #include <RadioLib.h>
@@ -65,16 +62,25 @@ float rawToDbm(uint8_t raw) {
   return (float)rssi;
 }
 
-// OOK capture state
-#define MAX_PULSES 200
-uint16_t pulses[MAX_PULSES];  // pulse durations in microseconds
-int pulseCount = 0;
-bool capturing = false;
-bool lastCS = false;
-unsigned long lastChange = 0;
+// Interrupt-based pulse capture
+#define MAX_PULSES 512
+volatile uint32_t pulseTimes[MAX_PULSES];
+volatile int pulseCount = 0;
+volatile bool captureDone = false;
+volatile uint32_t lastEdgeTime = 0;
 
-// RSSI threshold for signal detection
-#define RSSI_THRESHOLD -60  // dBm — above this = signal present
+void IRAM_ATTR gdo0ISR() {
+  if (captureDone) return;
+  uint32_t now = micros();
+  if (pulseCount < MAX_PULSES) {
+    pulseTimes[pulseCount] = now - lastEdgeTime;
+    pulseCount++;
+  }
+  lastEdgeTime = now;
+  if (pulseCount >= MAX_PULSES) {
+    captureDone = true;
+  }
+}
 
 void setup() {
   Serial.begin(115200);
@@ -103,10 +109,23 @@ void setup() {
   }
   Serial.println("OK");
 
+  // Enable OOK modulation
   radio.setOOK(true);
 
-  // Set GDO0 to carrier sense output (0x0D)
-  cc1101WriteReg(0x02, 0x0D);
+  // Configure for asynchronous serial mode (raw OOK output on GDO0)
+  // PKTCTRL0 (0x08): PKT_FORMAT=3 (async serial), no CRC
+  // 0b01100000 = 0x60
+  cc1101WriteReg(0x08, 0x60);
+
+  // IOCFG0 (0x02): GDO0 = asynchronous serial data output (0x01)
+  cc1101WriteReg(0x02, 0x01);
+
+  // Set data rate to ~2.4 kbps (typical for EV1527/PT2262 remotes)
+  // MDMCFG4 (0x10) and MDMCFG3 (0x11) control data rate
+  // For ~2.4 kbps: MDMCFG4=0xF7, MDMCFG3=0x83 (RadioLib default may differ)
+  // Also set RX bandwidth for OOK: MDMCFG4[7:4] = 0xF (200kHz)
+  cc1101WriteReg(0x10, 0xF7);  // MDMCFG4: BW=200kHz, DRATE_M=7
+  cc1101WriteReg(0x11, 0x83);  // MDMCFG3: DRATE_E=3
 
   // Enter RX mode
   cc1101Strobe(0x34);  // SRX
@@ -122,99 +141,75 @@ void setup() {
     Serial.println(" (NOT RX!)");
   }
 
+  // Check GDO0 pin state
+  Serial.print("GDO0 pin: ");
+  Serial.println(digitalRead(GDO0_PIN));
+
+  // Attach interrupt on GDO0 pin (both rising and falling edges)
+  attachInterrupt(digitalPinToInterrupt(GDO0_PIN), gdo0ISR, CHANGE);
+
   Serial.println();
   Serial.println("Ready. Press a button on the remote.");
-  Serial.println("Signal will be captured automatically.");
+  Serial.println("Pulse timing will be captured automatically.");
   Serial.println();
 }
 
 void loop() {
-  // Read RSSI
-  uint8_t rssiRaw = cc1101ReadStatusReg(0x34);
-  float rssi = rawToDbm(rssiRaw);
+  if (captureDone) {
+    // Detach interrupt during printing
+    detachInterrupt(digitalPinToInterrupt(GDO0_PIN));
 
-  // Read PKTSTATUS for carrier sense bit
-  uint8_t pktStatus = cc1101ReadStatusReg(0x38);
-  bool cs = (pktStatus & 0x40) != 0;
+    Serial.println();
+    Serial.print(">>> CAPTURED ");
+    Serial.print(pulseCount);
+    Serial.println(" edges:");
+    Serial.println();
 
-  // Detect signal: RSSI above threshold
-  bool signalPresent = (rssi > RSSI_THRESHOLD);
+    // Print all pulse durations
+    for (int i = 0; i < pulseCount; i++) {
+      Serial.print(i);
+      Serial.print(": ");
+      Serial.print(pulseTimes[i]);
+      Serial.println(" us");
+    }
 
-  if (signalPresent && !capturing) {
-    // Start capturing
-    capturing = true;
+    Serial.println();
+    Serial.print("Total pulses: ");
+    Serial.println(pulseCount);
+
+    // Calculate total duration
+    uint64_t total = 0;
+    for (int i = 0; i < pulseCount; i++) {
+      total += pulseTimes[i];
+    }
+    Serial.print("Total duration: ");
+    Serial.print((uint32_t)(total / 1000));
+    Serial.println(" ms");
+
+    Serial.println();
+    Serial.println("Ready for next capture. Press a button.");
+    Serial.println();
+
+    // Reset
     pulseCount = 0;
-    lastCS = cs;
-    lastChange = micros();
-    Serial.println(">>> SIGNAL DETECTED — capturing pulses...");
-    Serial.print("RSSI: ");
-    Serial.print(rssi, 0);
-    Serial.println(" dBm");
+    captureDone = false;
+    lastEdgeTime = micros();
+
+    // Re-attach interrupt
+    attachInterrupt(digitalPinToInterrupt(GDO0_PIN), gdo0ISR, CHANGE);
   }
 
-  if (capturing) {
-    // Record CS transitions with timing
-    if (cs != lastCS) {
-      unsigned long now = micros();
-      unsigned long duration = now - lastChange;
-
-      if (pulseCount < MAX_PULSES) {
-        pulses[pulseCount] = (uint16_t)(duration / 10);  // store in 10us units
-        pulseCount++;
-      }
-
-      lastCS = cs;
-      lastChange = now;
-    }
-
-    // End capture if: buffer full, or signal gone for >200ms
-    if (pulseCount >= MAX_PULSES || (!signalPresent && (micros() - lastChange > 200000))) {
-      // Print captured pulses
-      Serial.println();
-      Serial.print("Captured ");
-      Serial.print(pulseCount);
-      Serial.println(" pulses:");
-      Serial.println();
-      Serial.println("Pulse  | Duration(us) | State");
-      Serial.println("-------+-------------+------");
-
-      unsigned long total = 0;
-      for (int i = 0; i < pulseCount; i++) {
-        unsigned long dur = pulses[i] * 10;
-        Serial.print(i);
-        Serial.print("      | ");
-        Serial.print(dur);
-        Serial.print("        | ");
-        Serial.println((i % 2 == 0) ? "ON" : "OFF");
-        total += dur;
-      }
-
-      Serial.println();
-      Serial.print("Total duration: ");
-      Serial.print(total / 1000);
-      Serial.println(" ms");
-      Serial.println();
-      Serial.println("Ready for next capture. Press a button.");
-      Serial.println();
-
-      capturing = false;
-      pulseCount = 0;
-    }
-  }
-
-  // Print idle status every second
+  // Idle status every 2 seconds
   static unsigned long lastPrint = 0;
-  if (!capturing && millis() - lastPrint > 1000) {
+  if (!captureDone && millis() - lastPrint > 2000) {
+    uint8_t rssiRaw = cc1101ReadStatusReg(0x34);
+    float rssi = rawToDbm(rssiRaw);
     Serial.print("Idle | RSSI: ");
     Serial.print(rssi, 0);
-    Serial.println(" dBm");
+    Serial.print(" dBm | GDO0: ");
+    Serial.println(digitalRead(GDO0_PIN));
     lastPrint = millis();
   }
 
-  // Fast poll when signal might be present
-  if (capturing) {
-    delayMicroseconds(100);
-  } else {
-    delay(10);
-  }
+  delay(100);
 }
