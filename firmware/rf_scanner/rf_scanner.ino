@@ -1,16 +1,19 @@
 /*
- * CC1101 OOK Signal Capture via RSSI Sampling — 433.92 MHz
+ * CC1101 GDO Pin Finder — 433.92 MHz
  *
- * GDO0 pin doesn't work on this module (unverified pin mapping).
- * Instead, sample the CC1101 RSSI register at high speed to detect
- * the OOK on/off pattern. Each SPI read takes ~30us, giving enough
- * resolution for typical 2.4 kbps remote protocols.
+ * Sets BOTH GDO0 and GDO2 to "carrier sense" output (0x0D).
+ * When a signal is received, the correct GDO pin goes HIGH.
+ * This helps identify which physical pin is GDO0 vs GDO2.
+ *
+ * Also reads back IOCFG0 and IOCFG2 to verify register writes.
+ * Then uses interrupt on GPIO4 to detect pin changes.
  *
  * Usage:
  *   1. Upload sketch
  *   2. Open serial monitor at 115200
- *   3. Press a button on the remote ONCE
- *   4. Pulse timing prints automatically
+ *   3. Note the "GDO0 pin: X" value at startup
+ *   4. Press a remote button — if GDO0pin changes, you found the right pin
+ *   5. If not, move the GPIO4 wire to the adjacent CC1101 pin and reset
  */
 
 #include <RadioLib.h>
@@ -43,11 +46,20 @@ void cc1101WriteReg(uint8_t addr, uint8_t value) {
   spi.endTransaction();
 }
 
-// Fast RSSI read — minimal overhead
+uint8_t cc1101ReadReg(uint8_t addr) {
+  spi.beginTransaction(SPISettings(8000000, MSBFIRST, SPI_MODE0));
+  digitalWrite(CS_PIN, LOW);
+  spi.transfer(addr | 0x80);  // config register read
+  uint8_t val = spi.transfer(0x00);
+  digitalWrite(CS_PIN, HIGH);
+  spi.endTransaction();
+  return val;
+}
+
 uint8_t readRSSIRaw() {
   spi.beginTransaction(SPISettings(8000000, MSBFIRST, SPI_MODE0));
   digitalWrite(CS_PIN, LOW);
-  spi.transfer(0x34 | 0xC0);  // RSSI status register read
+  spi.transfer(0x34 | 0xC0);
   uint8_t val = spi.transfer(0x00);
   digitalWrite(CS_PIN, HIGH);
   spi.endTransaction();
@@ -61,33 +73,29 @@ float rawToDbm(uint8_t raw) {
   return (float)rssi;
 }
 
-// RSSI threshold: above this = signal ON, below = signal OFF
-// Background noise is ~-88 dBm, remote signal is ~-45 dBm
-// Threshold at -65 dBm cleanly separates them
-#define RSSI_THRESHOLD_RAW  2  // raw value: (threshold+74)*2 = (-65+74)*2 = 18
-// Actually let's use dBm directly for clarity
-#define RSSI_THRESHOLD_DBM  -65
+// Track GDO pin transitions
+volatile int gdoTransitionCount = 0;
+volatile uint32_t gdoLastTime = 0;
+volatile uint32_t gdoPulseDuration = 0;
 
-// Capture buffer
-#define MAX_SAMPLES 2000
-uint16_t timings[MAX_SAMPLES];  // duration in us of each on/off period
-bool states[MAX_SAMPLES];       // true = ON (signal), false = OFF (no signal)
-int sampleCount = 0;
-
-bool capturing = false;
-bool lastState = false;
-unsigned long lastTransition = 0;
+void IRAM_ATTR gdoISR() {
+  uint32_t now = micros();
+  gdoPulseDuration = now - gdoLastTime;
+  gdoLastTime = now;
+  gdoTransitionCount++;
+}
 
 void setup() {
   Serial.begin(115200);
   delay(3000);
 
   Serial.println();
-  Serial.println("CC1101 RSSI OOK Capture — 433.92 MHz");
-  Serial.println("=======================================");
+  Serial.println("CC1101 GDO Pin Finder — 433.92 MHz");
+  Serial.println("====================================");
   Serial.println();
 
   spi.begin(SCK_PIN, MISO_PIN, MOSI_PIN, CS_PIN);
+  pinMode(GDO0_PIN, INPUT);
   pinMode(CS_PIN, OUTPUT);
   digitalWrite(CS_PIN, HIGH);
 
@@ -106,134 +114,69 @@ void setup() {
 
   radio.setOOK(true);
 
+  // Set BOTH GDO0 and GDO2 to carrier sense output (0x0D)
+  // IOCFG0 (0x02) = 0x0D
+  // IOCFG2 (0x00) = 0x0D
+  cc1101WriteReg(0x02, 0x0D);  // GDO0 = carrier sense
+  cc1101WriteReg(0x00, 0x0D);  // GDO2 = carrier sense
+
+  // Verify register writes
+  uint8_t iocfg0 = cc1101ReadReg(0x02);
+  uint8_t iocfg2 = cc1101ReadReg(0x00);
+  Serial.print("IOCFG0 (GDO0 cfg): 0x");
+  Serial.println(iocfg0, HEX);
+  Serial.print("IOCFG2 (GDO2 cfg): 0x");
+  Serial.println(iocfg2, HEX);
+
+  if (iocfg0 != 0x0D || iocfg2 != 0x0D) {
+    Serial.println("WARNING: Register write verification failed!");
+  }
+
   // Enter RX mode
   cc1101Strobe(0x34);
   delay(10);
 
-  // Verify RX
-  // Read MARCSTATE
-  spi.beginTransaction(SPISettings(8000000, MSBFIRST, SPI_MODE0));
-  digitalWrite(CS_PIN, LOW);
-  spi.transfer(0x35 | 0xC0);
-  uint8_t marcState = spi.transfer(0x00) & 0x1F;
-  digitalWrite(CS_PIN, HIGH);
-  spi.endTransaction();
+  // Check initial pin state
+  Serial.print("GDO0 pin (GPIO4): ");
+  Serial.println(digitalRead(GDO0_PIN));
 
-  Serial.print("MARCSTATE: 0x");
-  Serial.print(marcState, HEX);
-  Serial.println(marcState == 0x0D ? " (RX)" : " (NOT RX!)");
-
-  // Show baseline RSSI
-  uint8_t rssiRaw = readRSSIRaw();
-  Serial.print("Baseline RSSI: ");
-  Serial.print(rawToDbm(rssiRaw), 0);
-  Serial.println(" dBm");
-  Serial.print("Threshold: ");
-  Serial.print(RSSI_THRESHOLD_DBM);
-  Serial.println(" dBm");
+  // Attach interrupt
+  attachInterrupt(digitalPinToInterrupt(GDO0_PIN), gdoISR, CHANGE);
+  gdoLastTime = micros();
 
   Serial.println();
-  Serial.println("Ready. Press a remote button.");
+  Serial.println("Both GDO pins set to carrier sense output.");
+  Serial.println("Press a remote button.");
+  Serial.println("If GDO transitions > 0, this pin is a GDO output.");
+  Serial.println("If 0, move GPIO4 wire to next CC1101 pin and reset.");
   Serial.println();
 }
 
 void loop() {
-  // Read RSSI
-  uint8_t rssiRaw = readRSSIRaw();
-  float rssi = rawToDbm(rssiRaw);
-  bool signalOn = (rssi > RSSI_THRESHOLD_DBM);
+  static unsigned long lastPrint = 0;
 
-  if (!capturing) {
-    // Check for signal start
-    if (signalOn) {
-      capturing = true;
-      sampleCount = 0;
-      lastState = true;
-      lastTransition = micros();
-      Serial.println(">>> SIGNAL DETECTED — capturing...");
-      Serial.print("RSSI: ");
-      Serial.print(rssi, 0);
-      Serial.println(" dBm");
+  if (millis() - lastPrint > 500) {
+    uint8_t rssiRaw = readRSSIRaw();
+    float rssi = rawToDbm(rssiRaw);
+
+    Serial.print("RSSI: ");
+    Serial.print(rssi, 0);
+    Serial.print(" dBm | GDO4: ");
+    Serial.print(digitalRead(GDO0_PIN));
+    Serial.print(" | transitions: ");
+    Serial.print(gdoTransitionCount);
+
+    if (gdoTransitionCount > 0) {
+      Serial.print(" | last pulse: ");
+      Serial.print(gdoPulseDuration);
+      Serial.print(" us");
     }
 
-    // Idle status every 2 seconds
-    static unsigned long lastPrint = 0;
-    if (millis() - lastPrint > 2000) {
-      Serial.print("Idle | RSSI: ");
-      Serial.print(rssi, 0);
-      Serial.println(" dBm");
-      lastPrint = millis();
-    }
-  } else {
-    // Capturing — record transitions
-    if (signalOn != lastState) {
-      unsigned long now = micros();
-      unsigned long duration = now - lastTransition;
+    if (rssi > -60) Serial.print(" <<< SIGNAL");
 
-      if (sampleCount < MAX_SAMPLES) {
-        timings[sampleCount] = (uint16_t)(duration / 10);  // 10us units
-        states[sampleCount] = lastState;
-        sampleCount++;
-      }
-
-      lastState = signalOn;
-      lastTransition = now;
-    }
-
-    // End capture: signal gone for >100ms, or buffer full
-    if (sampleCount >= MAX_SAMPLES ||
-        (!signalOn && (micros() - lastTransition > 100000))) {
-
-      // Record final state
-      if (sampleCount < MAX_SAMPLES && sampleCount > 0) {
-        timings[sampleCount] = (uint16_t)((micros() - lastTransition) / 10);
-        states[sampleCount] = lastState;
-        sampleCount++;
-      }
-
-      // Print results
-      Serial.println();
-      Serial.print(">>> CAPTURED ");
-      Serial.print(sampleCount);
-      Serial.println(" transitions:");
-      Serial.println();
-
-      Serial.println("Idx  | State | Duration(us)");
-      Serial.println("-----+-------+------------");
-
-      unsigned long total = 0;
-      for (int i = 0; i < sampleCount; i++) {
-        unsigned long dur = timings[i] * 10;
-        Serial.print(i);
-        if (i < 10) Serial.print("    ");
-        else if (i < 100) Serial.print("   ");
-        else Serial.print("  ");
-        Serial.print(" | ");
-        Serial.print(states[i] ? "ON " : "OFF");
-        Serial.print("  | ");
-        Serial.println(dur);
-        total += dur;
-      }
-
-      Serial.println();
-      Serial.print("Total: ");
-      Serial.print(sampleCount);
-      Serial.print(" transitions, ");
-      Serial.print(total / 1000);
-      Serial.println(" ms");
-      Serial.println();
-      Serial.println("Ready for next capture. Press a button.");
-      Serial.println();
-
-      capturing = false;
-      sampleCount = 0;
-    }
+    Serial.println();
+    lastPrint = millis();
   }
 
-  // Fast poll during capture, normal poll when idle
-  if (capturing) {
-    // No delay — poll as fast as possible
-  } else {
-    delay(10);
-  }
+  delay(10);
 }
