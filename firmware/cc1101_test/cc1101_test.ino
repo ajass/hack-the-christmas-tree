@@ -1,14 +1,13 @@
 /*
- * Test A: No RadioLib — repeated serial print
- * Prints "tick" every second like the old LED sketch.
- * If this works, serial is fine and we can add RadioLib back.
+ * Test B: USBSerial instead of Serial
+ * Forces output to native USB CDC (ttyACM0).
  */
 
 void setup() {
-  Serial.begin(115200);
+  USBSerial.begin(115200);
 }
 
 void loop() {
-  Serial.println("tick");
+  USBSerial.println("tick");
   delay(1000);
 }
