@@ -13,31 +13,20 @@
  *   2. Open serial monitor at 115200 baud
  *   3. Press buttons on the tree remote
  *   4. Watch for "SIGNAL DETECTED" messages
- *
- * The scanner starts at 433.92 MHz (most common for cheap remotes).
- * If no signal is received within 30 seconds, it tries the next
- * frequency. When it finds activity, it stays on that frequency.
- *
- * Note: RadioLib's packet receive expects formatted packets with
- * sync words and preamble. Many cheap remotes use raw OOK with
- * simple encoders (EV1527, PT2262) that may not decode as clean
- * packets. If you see RSSI activity but no decoded data, the
- * frequency is right but we need to switch to raw OOK receive
- * mode in the next firmware iteration.
  */
 
 #include <RadioLib.h>
+#include <SPI.h>
 
-// Pin assignments (J1 left header)
-// CS   = GPIO10 (J1-16)
-// GDO0 = GPIO4  (J1-4)
-// RST  = not connected
-// GDO2 = not connected
-// SCK  = GPIO12 (J1-18) — default FSPI on S3
-// MISO = GPIO13 (J1-19) — default FSPI on S3
-// MOSI = GPIO11 (J1-17) — default FSPI on S3
+#define CS_PIN   10   // J1-16
+#define GDO0_PIN  4   // J1-4
+#define SCK_PIN   12  // J1-18
+#define MISO_PIN  13  // J1-19
+#define MOSI_PIN  11  // J1-17
 
-CC1101 radio = new Module(10, 4, RADIOLIB_NC, RADIOLIB_NC);
+SPIClass spi(FSPI);
+CC1101 radio = new Module(CS_PIN, GDO0_PIN, MISO_PIN, SCK_PIN, spi,
+                          SPISettings(2000000, MSBFIRST, SPI_MODE0));
 
 // Frequencies to scan (Hz)
 const uint32_t frequencies[] = {
@@ -49,20 +38,20 @@ const uint32_t frequencies[] = {
 const int numFreqs = 4;
 int currentFreq = 0;
 
-// Timing
 unsigned long lastChange = 0;
-const unsigned long SCAN_TIMEOUT = 30000;  // 30 seconds per frequency
-bool locked = false;  // true once we find the right frequency
+const unsigned long SCAN_TIMEOUT = 30000;
+bool locked = false;
 
 void setup() {
   Serial.begin(115200);
-  delay(2000);
+  delay(3000);
 
   Serial.println();
   Serial.println("CC1101 RF Scanner — Receive Only");
   Serial.println("=================================");
   Serial.println();
 
+  spi.begin(SCK_PIN, MISO_PIN, MOSI_PIN, CS_PIN);
   setFrequency(frequencies[currentFreq]);
   lastChange = millis();
 }
@@ -88,17 +77,14 @@ void setFrequency(uint32_t freqHz) {
     while (true) { delay(1000); }
   }
 
-  // Enable OOK modulation (common for cheap remotes)
   radio.setOOK(true);
 }
 
 void loop() {
-  // Try to receive a packet
   String str;
   int state = radio.receive(str);
 
   if (state == RADIOLIB_ERR_NONE) {
-    // Got a packet — lock onto this frequency
     if (!locked) {
       locked = true;
       Serial.println("*** FREQUENCY LOCKED ***");
@@ -113,7 +99,6 @@ void loop() {
     Serial.print(frequencies[currentFreq] / 1000000.0);
     Serial.println(" MHz");
 
-    // Print raw data as hex
     Serial.print("Data (hex): ");
     for (unsigned int i = 0; i < str.length(); i++) {
       Serial.print(str[i], HEX);
@@ -136,8 +121,6 @@ void loop() {
     Serial.println();
 
   } else if (state != RADIOLIB_ERR_RX_TIMEOUT) {
-    // Some error other than timeout
-    // Don't spam the log for timeouts (normal when no signal)
     if (state != RADIOLIB_ERR_CRC_MISMATCH) {
       Serial.print("Receive error (code ");
       Serial.print(state);
@@ -147,7 +130,6 @@ void loop() {
     }
   }
 
-  // If not locked and timeout expired, try next frequency
   if (!locked && (millis() - lastChange > SCAN_TIMEOUT)) {
     currentFreq = (currentFreq + 1) % numFreqs;
     Serial.println("--- No signal. Switching frequency. ---");
