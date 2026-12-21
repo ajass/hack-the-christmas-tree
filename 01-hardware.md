@@ -42,9 +42,10 @@ GPIO1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24, 
 
 ### Onboard LED
 
-The board has a WS2812 RGB LED on GPIO48. It needs a NeoPixel library
-(Adafruit_NeoPixel or FastLED). For simple on/off in learning missions,
-wire an external LED + resistor to a regular GPIO.
+The board has a WS2812 RGB LED. On the official DevKitC-1 v1.1 it is on
+GPIO38; on v1.0 and some generic boards it is on GPIO48. Check your
+board's silkscreen. It needs a NeoPixel library (Adafruit_NeoPixel or
+FastLED). Not used in the CC1101 wiring.
 
 ## ESP32-WROOM-32 (Production Tree Controller)
 
