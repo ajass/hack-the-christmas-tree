@@ -29,18 +29,23 @@
 #include <RadioLib.h>
 
 // Pin assignments (J1 left header)
-#define CS_PIN   10   // J1-16
-#define GDO0_PIN  4   // J1-4
-#define SCK_PIN   12  // J1-18
-#define MISO_PIN  13  // J1-19
-#define MOSI_PIN  11  // J1-17
+// CS   = GPIO10 (J1-16)
+// GDO0 = GPIO4  (J1-4)
+// RST  = not connected
+// GDO2 = not connected
+// SCK  = GPIO12 (J1-18) — default FSPI on S3
+// MISO = GPIO13 (J1-19) — default FSPI on S3
+// MOSI = GPIO11 (J1-17) — default FSPI on S3
 
-SPIClass spi(FSPI);
-CC1101 radio = new Module(CS_PIN, GDO0_PIN, MISO_PIN, SCK_PIN, spi,
-                          SPISettings(2000000, MSBFIRST, SPI_MODE0));
+CC1101 radio = new Module(10, 4, RADIOLIB_NC, RADIOLIB_NC);
 
-// Frequencies to scan (MHz)
-const float frequencies[] = {433.92, 315.00, 868.30, 915.00};
+// Frequencies to scan (Hz)
+const uint32_t frequencies[] = {
+  433920000,  // 433.92 MHz
+  315000000,  // 315.00 MHz
+  868300000,  // 868.30 MHz
+  915000000,  // 915.00 MHz
+};
 const int numFreqs = 4;
 int currentFreq = 0;
 
@@ -58,19 +63,23 @@ void setup() {
   Serial.println("=================================");
   Serial.println();
 
-  spi.begin(SCK_PIN, MISO_PIN, MOSI_PIN, CS_PIN);
   setFrequency(frequencies[currentFreq]);
   lastChange = millis();
 }
 
-void setFrequency(float freq) {
+void setFrequency(uint32_t freqHz) {
+  float freqMHz = freqHz / 1000000.0;
+
   Serial.print("Listening on ");
-  Serial.print(freq);
+  Serial.print(freqMHz);
   Serial.println(" MHz");
   Serial.println("Press buttons on the remote...");
   Serial.println();
 
-  int state = radio.begin(freq, 2.4, 5.0, 1000);
+  ConfigFSK_t config;
+  config.frequency = freqHz;
+
+  int state = radio.begin(config);
   if (state != RADIOLIB_ERR_NONE) {
     Serial.print("Init failed (code ");
     Serial.print(state);
@@ -78,6 +87,9 @@ void setFrequency(float freq) {
     Serial.println("Check wiring. Halting.");
     while (true) { delay(1000); }
   }
+
+  // Enable OOK modulation (common for cheap remotes)
+  radio.setOOK(true);
 }
 
 void loop() {
@@ -91,14 +103,14 @@ void loop() {
       locked = true;
       Serial.println("*** FREQUENCY LOCKED ***");
       Serial.print("Active frequency: ");
-      Serial.print(frequencies[currentFreq]);
+      Serial.print(frequencies[currentFreq] / 1000000.0);
       Serial.println(" MHz");
       Serial.println();
     }
 
     Serial.println("=== SIGNAL DETECTED ===");
     Serial.print("Frequency: ");
-    Serial.print(frequencies[currentFreq]);
+    Serial.print(frequencies[currentFreq] / 1000000.0);
     Serial.println(" MHz");
 
     // Print raw data as hex
@@ -117,6 +129,9 @@ void loop() {
     Serial.print(radio.getRSSI());
     Serial.println(" dBm");
 
+    Serial.print("LQI: ");
+    Serial.println(radio.getLQI());
+
     Serial.println("=========================");
     Serial.println();
 
@@ -127,7 +142,7 @@ void loop() {
       Serial.print("Receive error (code ");
       Serial.print(state);
       Serial.print(") at ");
-      Serial.print(frequencies[currentFreq]);
+      Serial.print(frequencies[currentFreq] / 1000000.0);
       Serial.println(" MHz");
     }
   }

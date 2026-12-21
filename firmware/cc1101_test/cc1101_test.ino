@@ -22,15 +22,15 @@
 #include <RadioLib.h>
 
 // Pin assignments (J1 left header)
-#define CS_PIN   10   // J1-16
-#define GDO0_PIN  4   // J1-4
-#define SCK_PIN   12  // J1-18
-#define MISO_PIN  13  // J1-19
-#define MOSI_PIN  11  // J1-17
+// CS   = GPIO10 (J1-16)
+// GDO0 = GPIO4  (J1-4)
+// RST  = not connected
+// GDO2 = not connected
+// SCK  = GPIO12 (J1-18) — default FSPI on S3
+// MISO = GPIO13 (J1-19) — default FSPI on S3
+// MOSI = GPIO11 (J1-17) — default FSPI on S3
 
-SPIClass spi(FSPI);
-CC1101 radio = new Module(CS_PIN, GDO0_PIN, MISO_PIN, SCK_PIN, spi,
-                          SPISettings(2000000, MSBFIRST, SPI_MODE0));
+CC1101 radio = new Module(10, 4, RADIOLIB_NC, RADIOLIB_NC);
 
 void setup() {
   Serial.begin(115200);
@@ -40,12 +40,12 @@ void setup() {
   Serial.println("CC1101 Connection Test");
   Serial.println("=======================");
 
-  // Initialize SPI bus with our pins
-  spi.begin(SCK_PIN, MISO_PIN, MOSI_PIN, CS_PIN);
+  // New RadioLib API: use ConfigFSK_t struct
+  ConfigFSK_t config;
+  config.frequency = 433920000;  // 433.92 MHz in Hz
 
-  // Try to initialize CC1101 at 433.92 MHz
   Serial.print("Initializing CC1101... ");
-  int state = radio.begin(433.92);
+  int state = radio.begin(config);
 
   if (state == RADIOLIB_ERR_NONE) {
     Serial.println("OK");
