@@ -132,7 +132,7 @@ void loop() {
     for (uint8_t i = 0; i < rxBytes; i++)
       if (buf[i] != 0xFF) nonFF++;
 
-    if (nonFF > 1) {
+    if (nonFF > 0) {
       // Signal data — accumulate
       for (uint8_t i = 0; i < rxBytes && signalLen < MAX_SIGNAL; i++)
         signalBuf[signalLen++] = buf[i];
