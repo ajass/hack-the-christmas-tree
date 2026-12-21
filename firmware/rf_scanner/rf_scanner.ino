@@ -1,32 +1,30 @@
 /*
- * CC1101 GDO Pin Finder — 433.92 MHz
+ * CC1101 OOK Capture via GDO2 — 433.92 MHz
  *
- * Sets BOTH GDO0 and GDO2 to "carrier sense" output (0x0D).
- * When a signal is received, the correct GDO pin goes HIGH.
- * This helps identify which physical pin is GDO0 vs GDO2.
+ * DISCOVERY: GPIO4 is wired to GDO2 (not GDO0 as originally mapped).
+ * IOCFG2 (register 0x00) controls this pin.
  *
- * Also reads back IOCFG0 and IOCFG2 to verify register writes.
- * Then uses interrupt on GPIO4 to detect pin changes.
+ * Sets GDO2 to async serial output (0x01) for raw OOK demodulated data.
+ * Uses interrupt to capture pulse edge timing in microseconds.
  *
  * Usage:
  *   1. Upload sketch
  *   2. Open serial monitor at 115200
- *   3. Note the "GDO0 pin: X" value at startup
- *   4. Press a remote button — if GDO0pin changes, you found the right pin
- *   5. If not, move the GPIO4 wire to the adjacent CC1101 pin and reset
+ *   3. Press a button on the remote ONCE
+ *   4. Pulse timing prints automatically
  */
 
 #include <RadioLib.h>
 #include <SPI.h>
 
 #define CS_PIN   10
-#define GDO0_PIN  4
+#define GDO2_PIN  4   // actually GDO2, not GDO0
 #define SCK_PIN   12
 #define MISO_PIN  13
 #define MOSI_PIN  11
 
 SPIClass spi(FSPI);
-CC1101 radio = new Module(CS_PIN, GDO0_PIN, MISO_PIN, SCK_PIN, spi,
+CC1101 radio = new Module(CS_PIN, GDO2_PIN, MISO_PIN, SCK_PIN, spi,
                           SPISettings(8000000, MSBFIRST, SPI_MODE0));
 
 void cc1101Strobe(uint8_t cmd) {
@@ -46,16 +44,6 @@ void cc1101WriteReg(uint8_t addr, uint8_t value) {
   spi.endTransaction();
 }
 
-uint8_t cc1101ReadReg(uint8_t addr) {
-  spi.beginTransaction(SPISettings(8000000, MSBFIRST, SPI_MODE0));
-  digitalWrite(CS_PIN, LOW);
-  spi.transfer(addr | 0x80);  // config register read
-  uint8_t val = spi.transfer(0x00);
-  digitalWrite(CS_PIN, HIGH);
-  spi.endTransaction();
-  return val;
-}
-
 uint8_t readRSSIRaw() {
   spi.beginTransaction(SPISettings(8000000, MSBFIRST, SPI_MODE0));
   digitalWrite(CS_PIN, LOW);
@@ -73,16 +61,38 @@ float rawToDbm(uint8_t raw) {
   return (float)rssi;
 }
 
-// Track GDO pin transitions
-volatile int gdoTransitionCount = 0;
-volatile uint32_t gdoLastTime = 0;
-volatile uint32_t gdoPulseDuration = 0;
+// Interrupt-based pulse capture
+#define MAX_PULSES 600
+volatile uint32_t pulseTimes[MAX_PULSES];
+volatile int pulseCount = 0;
+volatile bool captureDone = false;
+volatile uint32_t lastEdgeTime = 0;
+volatile bool firstEdge = true;
 
-void IRAM_ATTR gdoISR() {
+// Noise filter: ignore pulses shorter than 50us (noise)
+#define MIN_PULSE_US 50
+
+void IRAM_ATTR gdo2ISR() {
+  if (captureDone) return;
   uint32_t now = micros();
-  gdoPulseDuration = now - gdoLastTime;
-  gdoLastTime = now;
-  gdoTransitionCount++;
+  uint32_t duration = now - lastEdgeTime;
+
+  if (firstEdge) {
+    firstEdge = false;
+    lastEdgeTime = now;
+    return;
+  }
+
+  if (duration >= MIN_PULSE_US && pulseCount < MAX_PULSES) {
+    pulseTimes[pulseCount] = duration;
+    pulseCount++;
+  }
+
+  lastEdgeTime = now;
+
+  if (pulseCount >= MAX_PULSES) {
+    captureDone = true;
+  }
 }
 
 void setup() {
@@ -90,12 +100,12 @@ void setup() {
   delay(3000);
 
   Serial.println();
-  Serial.println("CC1101 GDO Pin Finder — 433.92 MHz");
-  Serial.println("====================================");
+  Serial.println("CC1101 OOK Capture via GDO2 — 433.92 MHz");
+  Serial.println("===========================================");
   Serial.println();
 
   spi.begin(SCK_PIN, MISO_PIN, MOSI_PIN, CS_PIN);
-  pinMode(GDO0_PIN, INPUT);
+  pinMode(GDO2_PIN, INPUT);
   pinMode(CS_PIN, OUTPUT);
   digitalWrite(CS_PIN, HIGH);
 
@@ -114,69 +124,95 @@ void setup() {
 
   radio.setOOK(true);
 
-  // Set BOTH GDO0 and GDO2 to carrier sense output (0x0D)
-  // IOCFG0 (0x02) = 0x0D
-  // IOCFG2 (0x00) = 0x0D
-  cc1101WriteReg(0x02, 0x0D);  // GDO0 = carrier sense
-  cc1101WriteReg(0x00, 0x0D);  // GDO2 = carrier sense
+  // Configure for async serial mode (raw OOK output)
+  // PKTCTRL0 (0x08) = 0x60: async serial mode, no CRC
+  cc1101WriteReg(0x08, 0x60);
 
-  // Verify register writes
-  uint8_t iocfg0 = cc1101ReadReg(0x02);
-  uint8_t iocfg2 = cc1101ReadReg(0x00);
-  Serial.print("IOCFG0 (GDO0 cfg): 0x");
-  Serial.println(iocfg0, HEX);
-  Serial.print("IOCFG2 (GDO2 cfg): 0x");
-  Serial.println(iocfg2, HEX);
+  // IOCFG2 (0x00) = 0x01: GDO2 = async serial data output
+  cc1101WriteReg(0x00, 0x01);
 
-  if (iocfg0 != 0x0D || iocfg2 != 0x0D) {
-    Serial.println("WARNING: Register write verification failed!");
-  }
+  // IOCFG0 (0x02) = 0x2E: default (not used)
+  cc1101WriteReg(0x02, 0x2E);
+
+  // Data rate ~2.4 kbps for EV1527/PT2262 remotes
+  cc1101WriteReg(0x10, 0xF7);  // MDMCFG4
+  cc1101WriteReg(0x11, 0x83);  // MDMCFG3
 
   // Enter RX mode
   cc1101Strobe(0x34);
   delay(10);
 
-  // Check initial pin state
-  Serial.print("GDO0 pin (GPIO4): ");
-  Serial.println(digitalRead(GDO0_PIN));
+  Serial.println("Ready. Press a remote button.");
+  Serial.println("Pulse timing will be captured automatically.");
+  Serial.println();
 
   // Attach interrupt
-  attachInterrupt(digitalPinToInterrupt(GDO0_PIN), gdoISR, CHANGE);
-  gdoLastTime = micros();
-
-  Serial.println();
-  Serial.println("Both GDO pins set to carrier sense output.");
-  Serial.println("Press a remote button.");
-  Serial.println("If GDO transitions > 0, this pin is a GDO output.");
-  Serial.println("If 0, move GPIO4 wire to next CC1101 pin and reset.");
-  Serial.println();
+  attachInterrupt(digitalPinToInterrupt(GDO2_PIN), gdo2ISR, CHANGE);
+  lastEdgeTime = micros();
+  firstEdge = true;
 }
 
 void loop() {
-  static unsigned long lastPrint = 0;
-
-  if (millis() - lastPrint > 500) {
-    uint8_t rssiRaw = readRSSIRaw();
-    float rssi = rawToDbm(rssiRaw);
-
-    Serial.print("RSSI: ");
-    Serial.print(rssi, 0);
-    Serial.print(" dBm | GDO4: ");
-    Serial.print(digitalRead(GDO0_PIN));
-    Serial.print(" | transitions: ");
-    Serial.print(gdoTransitionCount);
-
-    if (gdoTransitionCount > 0) {
-      Serial.print(" | last pulse: ");
-      Serial.print(gdoPulseDuration);
-      Serial.print(" us");
-    }
-
-    if (rssi > -60) Serial.print(" <<< SIGNAL");
+  if (captureDone) {
+    detachInterrupt(digitalPinToInterrupt(GDO2_PIN));
 
     Serial.println();
+    Serial.print(">>> CAPTURED ");
+    Serial.print(pulseCount);
+    Serial.println(" pulses:");
+    Serial.println();
+
+    // Print as timing table
+    Serial.println("Idx  | Duration(us) | Ratio");
+    Serial.println("-----+--------------+------");
+
+    // Find the shortest pulse to estimate base unit
+    uint32_t minPulse = 999999;
+    for (int i = 0; i < pulseCount; i++) {
+      if (pulseTimes[i] < minPulse) minPulse = pulseTimes[i];
+    }
+
+    Serial.print("Shortest pulse: ");
+    Serial.print(minPulse);
+    Serial.println(" us (base unit)");
+    Serial.println();
+
+    for (int i = 0; i < pulseCount; i++) {
+      Serial.print(i);
+      if (i < 10) Serial.print("    ");
+      else if (i < 100) Serial.print("   ");
+      else Serial.print("  ");
+      Serial.print(" | ");
+      Serial.print(pulseTimes[i]);
+      if (pulseTimes[i] < 10000) Serial.print("            ");
+      else Serial.print("           ");
+      Serial.print(" | ");
+      Serial.print((float)pulseTimes[i] / minPulse, 1);
+      Serial.print("x");
+      Serial.println();
+    }
+
+    Serial.println();
+    Serial.println("Ready for next capture. Press a button.");
+    Serial.println();
+
+    // Reset
+    pulseCount = 0;
+    captureDone = false;
+    firstEdge = true;
+    lastEdgeTime = micros();
+    attachInterrupt(digitalPinToInterrupt(GDO2_PIN), gdo2ISR, CHANGE);
+  }
+
+  // Idle status every 2 seconds
+  static unsigned long lastPrint = 0;
+  if (!captureDone && millis() - lastPrint > 2000) {
+    float rssi = rawToDbm(readRSSIRaw());
+    Serial.print("Idle | RSSI: ");
+    Serial.print(rssi, 0);
+    Serial.println(" dBm");
     lastPrint = millis();
   }
 
-  delay(10);
+  delay(100);
 }
