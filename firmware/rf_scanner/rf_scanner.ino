@@ -103,6 +103,16 @@ void setup() {
   cc1101Strobe(0x34);  // SRX
   delay(10);
 
+  // Discard initial noise capture
+  cc1101Strobe(0x36);  // SIDLE
+  delay(1);
+  cc1101Strobe(0x33);  // SCAL
+  delay(2);
+  cc1101Strobe(0x3A);  // SFRX
+  delay(1);
+  cc1101Strobe(0x34);  // SRX
+  delay(100);  // Let AGC settle
+
   Serial.print("MARCSTATE: 0x");
   Serial.println(cc1101ReadStatusReg(0x35) & 0x1F, HEX);
   Serial.println();
@@ -145,9 +155,11 @@ void loop() {
     Serial.print(rssi, 0);
     Serial.println(" dBm");
 
-    // Proper flush sequence: IDLE -> SFRX -> SRX
-    cc1101Strobe(0x36);  // SIDLE (go idle first)
+    // Reset AGC + flush + re-enter RX
+    cc1101Strobe(0x36);  // SIDLE (go idle)
     delay(1);
+    cc1101Strobe(0x33);  // SCAL (re-calibrate, resets AGC)
+    delay(2);
     cc1101Strobe(0x3A);  // SFRX (flush RX FIFO)
     delay(1);
     cc1101Strobe(0x34);  // SRX (re-enter RX)
