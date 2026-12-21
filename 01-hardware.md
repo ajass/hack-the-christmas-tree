@@ -46,6 +46,20 @@ The board has a WS2812 RGB LED on GPIO48. It needs a NeoPixel library
 (Adafruit_NeoPixel or FastLED). For simple on/off in learning missions,
 wire an external LED + resistor to a regular GPIO.
 
+## ESP32-WROOM-32 (Production Tree Controller)
+
+The production Christmas tree controller uses an ESP32-WROOM-32 (not the
+ESP32-S3 learning board). Key differences from the learning platform:
+
+- **Firmware**: ESPHome (not Arduino/arduino-cli)
+- **RF**: CC1101 sub-GHz transceiver (same as learning platform)
+- **Home Assistant integration**: ESPHome native HA API (direct, no MQTT)
+- **Role**: Deployed on the actual Christmas tree; the ESP32-S3 is for
+  learning/development only
+
+The WROOM-32 uses different default SPI pins than the ESP32-S3 — see
+[04-wiring-guide.md](04-wiring-guide.md) for the pin comparison table.
+
 ## CC1101 RF Transceiver Module
 
 ![CC1101 Module Pinout](assets/cc1101-pinout.jpg)
