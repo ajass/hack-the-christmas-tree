@@ -127,16 +127,19 @@ void loop() {
     uint8_t buf[61];
     cc1101ReadBurst(0x3F, buf, rxBytes);
 
-    if (signalPresent) {
-      // Accumulate signal data
-      for (uint8_t i = 0; i < rxBytes && signalLen < MAX_SIGNAL; i++) {
+    // Classify: noise = all 0xFF, signal = varied bytes
+    int nonFF = 0;
+    for (uint8_t i = 0; i < rxBytes; i++)
+      if (buf[i] != 0xFF) nonFF++;
+
+    if (nonFF > 1) {
+      // Signal data — accumulate
+      for (uint8_t i = 0; i < rxBytes && signalLen < MAX_SIGNAL; i++)
         signalBuf[signalLen++] = buf[i];
-      }
       capturing = true;
       lastSignalTime = millis();
-    } else {
-      // Noise capture — discard
     }
+    // else: noise (all 0xFF) — discard
 
     // Always flush and reset after each capture
     resetRadio();
