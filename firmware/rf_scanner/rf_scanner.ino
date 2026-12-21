@@ -85,11 +85,15 @@ void setup() {
   Serial.println("OK");
   radio.setOOK(true);
 
-  // OOK config: no sync, no CRC, wider BW
-  cc1101WriteReg(0x12, 0x30);  // MDMCFG2: OOK, no sync
+  // OOK config: carrier-sense triggered capture, no CRC
+  // MDMCFG2: OOK (MOD_FORMAT=3), SYNC_MODE=4 (CS above threshold)
+  // 0x34 = 0b00110100: MOD_FORMAT=3, SYNC_MODE=4
+  cc1101WriteReg(0x12, 0x34);
   cc1101WriteReg(0x08, 0x00);  // PKTCTRL0: normal packet mode, no CRC
   cc1101WriteReg(0x10, 0xC7);  // MDMCFG4: 325kHz BW
   cc1101WriteReg(0x11, 0x83);  // MDMCFG3: ~2.4kbps
+  cc1101WriteReg(0x06, 0x3C);  // PKTLEN: max packet length (60 bytes)
+  cc1101WriteReg(0x07, 0x00);  // PKTCTRL1: no address check
   cc1101WriteReg(0x17, 0x91);  // AGCCTRL0: OOK AGC
   cc1101WriteReg(0x19, 0x07);  // AGCCTRL2
 
