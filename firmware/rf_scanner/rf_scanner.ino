@@ -1,10 +1,9 @@
 /*
- * SmartRC CC1101 OOK Receive — No GDO0 needed — 433.92 MHz
+ * SmartRC CC1101 OOK Receive — 433.92 MHz
  *
- * Uses CheckRxFifo() to poll the RX FIFO directly.
- * GDO0/GDO2 pins not required for this method.
- *
- * Wire: GPIO4 on CC1101 pin 7 (GDO2, unused by this method)
+ * Uses CheckRxFifo() to poll RX FIFO directly.
+ * Must call setGDO0() before Init() or ESP32-S3 crashes
+ * on default GPIO2 (strapping pin, invalid for SmartRC).
  */
 
 #include <SPI.h>
@@ -14,20 +13,25 @@
 #define MISO_PIN  13
 #define MOSI_PIN  11
 #define SS_PIN    10
+#define GDO0_PIN   4
+#define GDO2_PIN   5   // unused but must be valid
 
 SmartRC_CC1101 radio;
 
 void setup() {
   Serial.begin(115200);
   delay(3000);
-
   Serial.println();
   Serial.println("SmartRC OOK Receiver — 433.92 MHz");
   Serial.println("==================================");
   Serial.println();
 
-  // Custom SPI pins (must be before Init)
+  // Set custom SPI pins (must be before Init)
   radio.setSpiPin(SCK_PIN, MISO_PIN, MOSI_PIN, SS_PIN);
+
+  // Set GDO pins BEFORE Init to avoid crash on ESP32-S3
+  // Default GPIO2 is a strapping pin on S3 — causes panic
+  radio.setGDO(GDO0_PIN, GDO2_PIN);
 
   radio.Init();
   radio.setMHZ(433.92);
@@ -42,10 +46,9 @@ void setup() {
   // Configure for OOK reception
   radio.setCCMode(1);       // internal transmission mode
   radio.setModulation(2);   // 2 = ASK/OOK
-  radio.setMHZ(433.92);
   radio.setSyncMode(0);      // 0 = No preamble/sync (raw receive)
-  radio.setCrc(0);           // disable CRC (raw remote data)
-  radio.setDRate(2.4);      // ~2.4 kbps typical for EV1527/PT2262
+  radio.setCrc(0);           // disable CRC
+  radio.setDRate(2.4);      // ~2.4 kbps
 
   Serial.print("Frequency: ");
   Serial.print(radio.getMHZ());
@@ -62,7 +65,7 @@ void setup() {
 byte buffer[61] = {0};
 
 void loop() {
-  // CheckRxFifo polls the FIFO directly — no GDO0 needed
+  // CheckRxFifo polls the FIFO directly — no GDO0 interrupt needed
   if (radio.CheckRxFifo(100)) {
     if (radio.CheckCRC()) {
       int len = radio.ReceiveData(buffer);
@@ -91,7 +94,6 @@ void loop() {
       Serial.println(" dBm");
 
       Serial.println();
-
       radio.SetRx();
       Serial.println("Listening again...");
     }
