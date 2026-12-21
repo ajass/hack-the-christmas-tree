@@ -1,14 +1,13 @@
 /*
- * Minimal test — does RadioLib inclusion alone crash the ESP32?
- * No SPI, no radio objects, just the include and a print.
+ * Test A: No RadioLib — just serial print
+ * Upload this FIRST. If it prints, serial works and RadioLib is the problem.
+ * If it doesn't print, the issue is serial/USB setup.
  */
-
-#include <RadioLib.h>
 
 void setup() {
   Serial.begin(115200);
   delay(3000);
-  Serial.println("RadioLib included. Sketch running.");
+  Serial.println("Test A: Serial works without RadioLib.");
 }
 
 void loop() {
