@@ -145,11 +145,13 @@ void loop() {
     Serial.print(rssi, 0);
     Serial.println(" dBm");
 
-    // Flush RX FIFO
-    cc1101Strobe(0x3A);  // SFRX
+    // Proper flush sequence: IDLE -> SFRX -> SRX
+    cc1101Strobe(0x36);  // SIDLE (go idle first)
     delay(1);
-    cc1101Strobe(0x34);  // SRX
+    cc1101Strobe(0x3A);  // SFRX (flush RX FIFO)
     delay(1);
+    cc1101Strobe(0x34);  // SRX (re-enter RX)
+    delay(2);
 
     Serial.println("Listening again...");
     Serial.println();
